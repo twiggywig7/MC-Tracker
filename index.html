@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0f18" />
+<meta name="description" content="Offline-ready mobile companion for multiplayer Marvel Champions games." />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="MC Tracker" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ef4444'/%3E%3Cstop offset='1' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%230b0f18'/%3E%3Crect x='8' y='8' width='48' height='48' rx='12' fill='url(%23g)'/%3E%3Ctext x='32' y='40' font-family='sans-serif' font-weight='900' font-size='22' text-anchor='middle' fill='white'%3EMC%3C/text%3E%3C/svg%3E" />
+<title>MC Tracker — Marvel Champions Mobile</title>
+<style>
+  :root {
+    --bg: #0b0f18;
+    --surface: #131a28;
+    --surface-2: #1a2335;
+    --surface-3: #222e46;
+    --border: #28354e;
+    --border-soft: #1f2a3f;
+    --text: #f1f5ff;
+    --muted: #8f9fbe;
+    --accent: #3b82f6;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --ok: #10b981;
+    --purple: #8b5cf6;
+    --pink: #ec4899;
+    --cyan: #06b6d4;
+    --radius: 16px;
+    --radius-sm: 11px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --nav-h: 64px;
+    --head-h: 56px;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    overscroll-behavior-y: none;
+  }
+  body {
+    background: radial-gradient(circle at 20% -10%, #1a2644 0%, var(--bg) 48%);
+    padding-top: calc(var(--head-h) + var(--safe-top));
+    padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 18px);
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+  }
+
+  button, input, select, textarea { font-family: inherit; color: inherit; }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1.1;
+    transition: background 0.1s, transform 0.06s, border-color 0.1s;
+  }
+  button:active { transform: scale(0.96); }
+  button:disabled { opacity: 0.38; pointer-events: none; }
+  button.primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
+  button.danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.48); color: #fca5a5; }
+  button.success { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.48); color: #6ee7b7; }
+  button.warn { background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.5); color: #fde68a; }
+  button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  button.sm { padding: 6px 9px; font-size: 12px; border-radius: 8px; }
+  button.xs { padding: 5px 8px; font-size: 11.5px; border-radius: 8px; min-height: 30px; }
+  button.big-step { min-height: 44px; min-width: 44px; font-size: 15px; font-weight: 800; border-radius: 11px; padding: 0 10px; }
+
+  /* 16px on text inputs/selects prevents iOS Safari auto-zoom */
+  input[type="text"], input[type="number"], input[type="search"], select, textarea {
+    background: #0d121d;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 16px;
+    outline: none;
+    max-width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  input[type="number"] { -moz-appearance: textfield; text-align: center; }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+  /* Fixed Top App Bar */
+  header.appbar {
+    position: fixed;
+    top: 0; left: 0; right: 0; z-index: 50;
+    padding-top: var(--safe-top);
+    padding-left: calc(12px + var(--safe-left));
+    padding-right: calc(10px + var(--safe-right));
+    height: calc(var(--head-h) + var(--safe-top));
+    background: rgba(11,15,24,0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border-soft);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .badge-mc {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(160deg, #e4383c, #f59410);
+    display: grid; place-items: center; font-weight: 900; font-size: 14px; color: #fff;
+    box-shadow: 0 3px 12px rgba(239,68,68,0.35);
+    border: 1px solid rgba(255,232,185,0.4);
+  }
+  .brand-txt { min-width: 0; }
+  .brand-title {
+    font-size: 14.5px; font-weight: 800; margin: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .brand-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .pill-round {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 800;
+    color: #fde68a; white-space: nowrap;
+  }
+  .icon-action {
+    width: 38px; height: 38px; border-radius: 11px; padding: 0;
+    display: grid; place-items: center; font-size: 15px;
+  }
+
+  /* Alert Strip (Board totals) */
+  .status-strip {
+    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    padding: 8px 12px 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .status-strip::-webkit-scrollbar { display: none; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    font-size: 11.5px; font-weight: 700; padding: 5px 9px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+  }
+  .chip.camp { border-color: rgba(59,130,246,0.5); background: rgba(59,130,246,0.14); color: #bfdbfe; }
+  .chip.mod { border-color: rgba(139,92,246,0.5); background: rgba(139,92,246,0.14); color: #ddd6fe; }
+  .chip.diff { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.14); color: #fde68a; }
+  .chip.accel { border-color: rgba(245,158,11,0.65); background: rgba(245,158,11,0.2); color: #fde68a; }
+  .chip.crisis { border-color: rgba(239,68,68,0.8); background: rgba(239,68,68,0.26); color: #fecaca; animation: pulseBorder 1.8s infinite; }
+  .chip.hazard { border-color: rgba(236,72,153,0.7); background: rgba(236,72,153,0.22); color: #fbcfe8; }
+  .chip.amp { border-color: rgba(6,182,212,0.7); background: rgba(6,182,212,0.22); color: #cffafe; }
+  @keyframes pulseBorder {
+    0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.35); }
+    50% { box-shadow: 0 0 0 4px rgba(239,68,68,0); }
+  }
+
+  /* Views & Containers */
+  main.shell { max-width: 1380px; margin: 0 auto; padding: 6px 12px 12px; }
+  .view { display: none; flex-direction: column; gap: 12px; }
+  .view.active { display: flex; }
+
+  .sec-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-top: 2px;
+  }
+  .sec-title {
+    margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.9px;
+    color: var(--muted); font-weight: 800;
+  }
+  .grid-cards { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 720px) {
+    .grid-cards.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cards.schemes-col { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  }
+  @media (min-width: 1024px) {
+    .wide-board-btn { display: inline-flex !important; }
+    .board-grid-wide {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start;
+    }
+  }
+  .wide-board-btn { display: none; }
+
+  /* Entity Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px;
+    display: flex; flex-direction: column; gap: 10px;
+    position: relative; overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+  .card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: var(--accent-line, var(--accent));
+  }
+  .card.villain { --accent-line: #ef4444; }
+  .card.main-scheme { --accent-line: #f59e0b; }
+  .card.side-scheme { --accent-line: #dc2626; }
+  .card.side-scheme.player-ss { --accent-line: #06b6d4; }
+  .card.hero.aggression { --accent-line: #ef4444; }
+  .card.hero.justice { --accent-line: #eab308; }
+  .card.hero.leadership { --accent-line: #06b6d4; }
+  .card.hero.protection { --accent-line: #22c55e; }
+  .card.hero.pool { --accent-line: #ec4899; }
+  .card.hero.basic { --accent-line: #94a3b8; }
+  .card.hero.alter-ego { background: #101521; border-style: dashed; }
+
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .title-edit {
+    width: 100%; background: transparent; border: 1px solid transparent;
+    padding: 2px 4px; font-size: 16.5px; font-weight: 800; border-radius: 7px;
+  }
+  .title-edit:focus { background: #0d121d; border-color: var(--accent); }
+  .card-meta { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+  .inline-mini {
+    width: 58px; padding: 3px 6px; font-size: 14px !important; border-radius: 7px;
+    background: #0d121d; border: 1px solid var(--border);
+  }
+
+  /* Big Meter */
+  .meter {
+    background: #0c111b;
+    border: 1px solid var(--border-soft);
+    border-radius: 13px;
+    padding: 9px;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .meter-row { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+  .meter-btns { display: flex; gap: 5px; }
+  .meter-center {
+    flex: 1; display: flex; align-items: baseline; justify-content: center; gap: 3px;
+    min-width: 82px; font-variant-numeric: tabular-nums;
+  }
+  .meter-center input.num-big {
+    width: 58px; font-size: 26px; font-weight: 900; padding: 2px 2px;
+    background: transparent; border: 1px solid transparent; color: var(--text);
+  }
+  .meter-center input.num-big:focus { background: #141d2e; border-color: var(--accent); }
+  .meter-center .slash { color: var(--muted); font-size: 16px; font-weight: 700; }
+  .meter-center input.num-max {
+    width: 48px; font-size: 16px; font-weight: 700; padding: 2px 2px;
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+  }
+  .meter-center input.num-max:focus { background: #141d2e; border-color: var(--accent); color: var(--text); }
+  .bar-track { height: 7px; border-radius: 99px; background: #1e283b; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.16s ease, background 0.16s ease; }
+
+  /* Stats */
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 7px; }
+  .stat-tile {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px;
+    padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .stat-tile.hi { border-color: #eab308; background: rgba(234,179,8,0.12); }
+  .stat-lbl { font-size: 10.5px; font-weight: 800; letter-spacing: 0.7px; color: var(--muted); }
+  .stat-ctrl { display: flex; align-items: center; gap: 4px; }
+  .stat-ctrl button { width: 28px; height: 28px; padding: 0; font-size: 14px; border-radius: 8px; }
+  .stat-num { font-size: 17px; font-weight: 900; min-width: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+  .stat-mod { font-size: 12px; font-weight: 800; min-width: 24px; text-align: center; color: #38bdf8; }
+  .stat-mod.neg { color: #f87171; }
+  .stat-mod-btn { width: 24px; height: 24px; padding: 0; font-size: 12px; border-radius: 6px; background: #101624; }
+
+  /* Touch-friendly Status Pills */
+  .status-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .st-group { display: inline-flex; align-items: stretch; border-radius: 10px; overflow: hidden; }
+  .st-btn {
+    border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 800;
+    opacity: 0.56; display: inline-flex; align-items: center; gap: 5px;
+    min-height: 36px;
+  }
+  .st-group.on .st-btn { border-radius: 10px 0 0 10px; opacity: 1; }
+  .st-minus {
+    border-radius: 0 10px 10px 0; border-left: none; padding: 0 9px;
+    font-size: 14px; font-weight: 900; min-height: 36px;
+  }
+  .st-cnt { background: rgba(0,0,0,0.45); padding: 1px 6px; border-radius: 99px; font-size: 11px; }
+  .st-group.tough.on button { background: rgba(234,179,8,0.22); border-color: #eab308; color: #fef08a; }
+  .st-group.stunned.on button { background: rgba(16,185,129,0.22); border-color: #10b981; color: #a7f3d0; }
+  .st-group.confused.on button { background: rgba(139,92,246,0.25); border-color: #8b5cf6; color: #ddd6fe; }
+  .st-group.weakened.on button { background: rgba(56,189,248,0.22); border-color: #38bdf8; color: #bae6fd; }
+  .st-group.empowered.on button { background: rgba(249,115,22,0.24); border-color: #f97316; color: #fed7aa; }
+
+  /* Scheme Icon Steppers */
+  .icons-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 6px; }
+  .icon-tile {
+    display: flex; align-items: center; justify-content: space-between; gap: 3px;
+    background: #0e1421; border: 1px solid var(--border); border-radius: 10px;
+    padding: 5px 6px; font-size: 11.5px; font-weight: 700;
+  }
+  .icon-tile .ilbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .icon-tile button { width: 26px; height: 26px; padding: 0; font-size: 13px; border-radius: 7px; flex-shrink: 0; }
+  .icon-tile.on.accel { border-color: #f59e0b; background: rgba(245,158,11,0.18); color: #fde68a; }
+  .icon-tile.on.crisis { border-color: #ef4444; background: rgba(239,68,68,0.22); color: #fecaca; }
+  .icon-tile.on.hazard { border-color: #ec4899; background: rgba(236,72,153,0.2); color: #fbcfe8; }
+  .icon-tile.on.amplify { border-color: #06b6d4; background: rgba(6,182,212,0.2); color: #cffafe; }
+
+  /* Keywords & Notes */
+  .kw-list { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .kw-pill {
+    font-size: 11.5px; font-weight: 700; padding: 4px 8px; border-radius: 7px;
+    background: #202c44; border: 1px solid #394b70; color: #dbeafe;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .kw-pill button { border: none; background: none; padding: 0 2px; font-size: 14px; color: #94a3b8; line-height: 1; }
+  .kw-add-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .kw-add-row select { flex: 1; min-width: 120px; padding: 6px 8px; }
+  .kw-add-row input { flex: 1; min-width: 110px; padding: 6px 8px; }
+  .note-box { width: 100%; padding: 7px 9px; font-size: 14px !important; }
+  .compact .kw-add-row, .compact .note-wrap { display: none; }
+
+  /* Hero Switcher Strip */
+  .hero-strip {
+    display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; padding-bottom: 3px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hero-strip::-webkit-scrollbar { display: none; }
+  .hero-tab {
+    flex-shrink: 0; display: flex; align-items: center; gap: 7px;
+    padding: 8px 12px; border-radius: 12px; font-size: 12.5px;
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  .hero-tab.active { background: #1e3a6e; border-color: #3b82f6; color: #fff; }
+  .hero-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .dot-aggression { background: #ef4444; }
+  .dot-justice { background: #eab308; }
+  .dot-leadership { background: #06b6d4; }
+  .dot-protection { background: #22c55e; }
+  .dot-pool { background: #ec4899; }
+  .dot-basic { background: #94a3b8; }
+
+  /* Quick Hero Form Pills */
+  .hero-toggles { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  /* Bottom Navigation Bar */
+  nav.bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+    height: calc(var(--nav-h) + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+    background: rgba(11,15,24,0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border-soft);
+    display: flex; align-items: stretch; justify-content: space-around;
+  }
+  .nav-btn {
+    flex: 1; border: none; background: transparent; border-radius: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    color: var(--muted); font-size: 10.5px; font-weight: 700; padding: 6px 2px;
+    position: relative;
+  }
+  .nav-btn .ico { font-size: 19px; line-height: 1; }
+  .nav-btn.active { color: #60a5fa; }
+  .nav-btn.active::after {
+    content: ""; position: absolute; top: 0; left: 26%; right: 26%; height: 3px;
+    background: #3b82f6; border-radius: 0 0 4px 4px;
+  }
+  .nav-badge {
+    position: absolute; top: 6px; right: calc(50% - 22px);
+    background: #ef4444; color: #fff; font-size: 10px; font-weight: 900;
+    min-width: 17px; height: 17px; border-radius: 99px; display: grid; place-items: center;
+    padding: 0 4px;
+  }
+
+  /* Setup & Picker Grids */
+  .sub-tabs { display: flex; gap: 6px; }
+  .sub-tabs button { flex: 1; padding: 9px 6px; font-size: 12.5px; }
+  .sub-tabs button.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+  .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 8px; }
+  .pick-card {
+    text-align: left; display: flex; flex-direction: column; gap: 3px;
+    padding: 10px; border-radius: 12px; background: #0e1421; border: 1px solid var(--border);
+  }
+  .pick-card.selected { border-color: #3b82f6; background: rgba(59,130,246,0.18); }
+  .pick-card strong { font-size: 13px; line-height: 1.2; }
+  .pick-card span { font-size: 11px; color: var(--muted); line-height: 1.25; }
+  .sticky-apply {
+    position: sticky; bottom: 8px; z-index: 20;
+    background: rgba(19,26,40,0.96); backdrop-filter: blur(10px);
+    border: 1px solid #3b82f6; border-radius: 14px;
+    padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+  }
+
+  /* More / Settings rows */
+  .menu-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 13px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .menu-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 0; border-bottom: 1px solid var(--border-soft);
+  }
+  .menu-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .menu-row strong { font-size: 14px; display: block; }
+  .menu-row small { font-size: 11.5px; color: var(--muted); display: block; }
+  .seg { display: inline-flex; background: #0d121d; border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+  .seg button { border: none; background: transparent; padding: 6px 11px; font-size: 12.5px; color: var(--muted); border-radius: 7px; }
+  .seg button.active { background: #2563eb; color: #fff; }
+  .switch-btn { min-width: 64px; }
+
+  /* Bottom Sheet Modal */
+  .sheet-bg {
+    position: fixed; inset: 0; z-index: 90; background: rgba(4,7,13,0.72);
+    backdrop-filter: blur(4px);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .sheet-bg.open { display: flex; }
+  @media (min-width: 680px) { .sheet-bg { align-items: center; padding: 18px; } }
+  .sheet {
+    background: var(--surface); border: 1px solid var(--border);
+    width: 100%; max-width: 660px; max-height: 86vh;
+    border-radius: 20px 20px 0 0;
+    padding: 14px 14px calc(16px + var(--safe-bottom));
+    display: flex; flex-direction: column; gap: 12px;
+    overflow-y: auto;
+    box-shadow: 0 -10px 40px rgba(0,0,0,0.6);
+  }
+  @media (min-width: 680px) { .sheet { border-radius: 18px; padding: 16px; } }
+  .sheet-handle { width: 40px; height: 4px; background: #3b4a68; border-radius: 99px; margin: -4px auto 2px; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sheet-head h3 { margin: 0; font-size: 16px; }
+
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(var(--nav-h) + var(--safe-bottom) + 14px);
+    z-index: 120;
+    background: #1e293b; border: 1px solid #475569; color: #f8fafc;
+    padding: 9px 15px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    opacity: 0; pointer-events: none; transition: opacity 0.18s;
+    max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; }
+  .empty-hint { color: var(--muted); font-size: 13px; padding: 14px; text-align: center; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); }
+  .fab-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .fab-row button { flex: 1; min-height: 44px; font-size: 13.5px; }
+  .install-banner {
+    background: linear-gradient(135deg, rgba(37,99,235,0.22), rgba(245,158,11,0.16));
+    border: 1px solid rgba(96,165,250,0.45);
+    border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="brand-row">
+    <div class="badge-mc">MC</div>
+    <div class="brand-txt">
+      <div class="brand-title" id="hdrScenario">Rhino</div>
+      <div class="brand-sub" id="hdrSub">Core Set · 2P · Standard</div>
+    </div>
+  </div>
+  <div class="bar-actions">
+    <button class="pill-round" id="btnHdrRound" title="Tap to advance round">R<span id="hdrRoundNum">1</span></button>
+    <button class="icon-action" id="btnUndo" aria-label="Undo" title="Undo">↩</button>
+    <button class="icon-action success" id="btnQuickNext" aria-label="Next Round" title="Next Round">↻</button>
+  </div>
+</header>
+
+<div class="status-strip" id="boardStrip"></div>
+
+<main class="shell" id="appShell">
+  <!-- WIDE BOARD VIEW (Tablet/Desktop >=1024px) -->
+  <section class="view" id="view-board">
+    <div class="board-grid-wide">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="sec-bar">
+          <h2 class="sec-title">Villain &amp; Main Scheme</h2>
+          <div style="display:flex;gap:6px;">
+            <button class="sm" data-nav-add-v>+ Villain</button>
+            <button class="sm warn" data-action="phaseThreat">+ Threat</button>
+          </div>
+        </div>
+        <div class="grid-cards" id="wideVillains"></div>
+        <div class="sec-bar">
+          <h2 class="sec-title">Side Schemes <span id="wideSsCount"></span></h2>
+          <div style="display:flex;gap:6px;">
+            <button class="sm" data-open-ss>+ Side Scheme</button>
+            <button class="sm" data-add-blank-ss>+ Blank</button>
+          </div>
+        </div>
+        <div class="grid-cards" id="wideSchemes"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="sec-bar">
+          <h2 class="sec-title">Heroes <span id="wideHeroCount"></span></h2>
+          <div style="display:flex;gap:6px;">
+            <button class="sm" data-ready-all>Ready All</button>
+            <button class="sm" data-clear-mods>Clear Mods</button>
+          </div>
+        </div>
+        <div class="grid-cards" id="wideHeroes"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VILLAIN TAB -->
+  <section class="view active" id="view-villain">
+    <div class="fab-row">
+      <button class="warn" data-action="phaseThreat" id="btnBigPhaseThreat">+ Villain Phase Threat</button>
+      <button id="btnAddVillain">+ Add Villain / Enemy</button>
+    </div>
+    <div class="grid-cards two-col" id="villainList"></div>
+  </section>
+
+  <!-- SCHEMES TAB -->
+  <section class="view" id="view-schemes">
+    <div class="fab-row">
+      <button class="primary" data-open-ss>+ Add Side Scheme</button>
+      <button data-add-blank-ss>+ Quick Blank</button>
+    </div>
+    <div class="grid-cards schemes-col" id="sideSchemeList"></div>
+    <div id="victoryWrap" style="display:none;flex-direction:column;gap:7px;margin-top:4px;">
+      <div class="sec-bar">
+        <h2 class="sec-title">Victory Display / Cleared</h2>
+        <button class="xs" id="btnClearVictory">Clear Log</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;" id="victoryList"></div>
+    </div>
+  </section>
+
+  <!-- HEROES TAB -->
+  <section class="view" id="view-heroes">
+    <div class="hero-strip" id="heroStrip"></div>
+    <div class="fab-row">
+      <button class="success" data-ready-all>Ready All</button>
+      <button data-clear-mods>Clear Temp Mods</button>
+      <button id="btnGoPickHeroes">Roster</button>
+    </div>
+    <div class="grid-cards two-col" id="heroList"></div>
+  </section>
+
+  <!-- SETUP TAB -->
+  <section class="view" id="view-setup">
+    <div class="sub-tabs">
+      <button class="active" data-stab="camp">Campaign &amp; Villain</button>
+      <button data-stab="mods">Modulars</button>
+      <button data-stab="heroes">Heroes (71)</button>
+    </div>
+
+    <div id="setup-camp" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="menu-card" style="padding:10px 12px;">
+        <div class="menu-row" style="padding:2px 0;">
+          <div><strong>Players</strong><small>Scales HP &amp; threat</small></div>
+          <div class="seg" id="setupPlayerSeg"></div>
+        </div>
+        <div class="menu-row" style="padding:6px 0 0;">
+          <div><strong>Difficulty</strong><small>Encounter mode</small></div>
+          <select id="setupDiffSel" style="padding:6px 8px;font-size:14px;"></select>
+        </div>
+      </div>
+      <div class="sec-title">Core / Campaign / Scenario Pack (19)</div>
+      <div class="picker-grid" id="setupCampGrid"></div>
+      <div class="sec-title">Villain / Scenario</div>
+      <div class="picker-grid" id="setupVillainGrid"></div>
+      <div style="font-size:12px;color:var(--muted);" id="setupRecMods"></div>
+    </div>
+
+    <div id="setup-mods" style="display:none;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:6px;">
+        <input type="search" id="modSearchInp" placeholder="Filter modular sets…" style="flex:1;" />
+      </div>
+      <div style="display:flex;gap:6px;">
+        <input type="text" id="modCustomInp" placeholder="Add custom set name…" style="flex:1;" />
+        <button class="sm primary" id="btnAddCustomMod">+ Add</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);" id="modSelectedSummary"></div>
+      <div class="picker-grid" id="setupModGrid"></div>
+    </div>
+
+    <div id="setup-heroes" style="display:none;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:6px;">
+        <input type="search" id="heroSearchInp" placeholder="Search 71 heroes, alter-ego, pack…" style="flex:1;" />
+        <button class="sm" id="btnClearHeroDraft">Clear</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);" id="heroSelectedSummary"></div>
+      <div class="picker-grid" id="setupHeroGrid"></div>
+    </div>
+
+    <div class="sticky-apply">
+      <div style="min-width:0;">
+        <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="applySummaryTitle"></div>
+        <div style="font-size:11px;color:var(--muted);" id="applySummarySub"></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button class="sm" id="btnRandomMatch" title="Randomize">🎲</button>
+        <button class="primary" id="btnApplySetup">Start</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MORE / TOOLS TAB -->
+  <section class="view" id="view-more">
+    <div class="install-banner" id="installCard">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div>
+          <strong style="font-size:14px;">Install as Phone App</strong>
+          <div style="font-size:12px;color:#dbeafe;" id="installHint">Full-screen &amp; offline ready on iOS &amp; Android.</div>
+        </div>
+        <button class="primary sm" id="btnInstallPwa" style="display:none;">Install</button>
+      </div>
+    </div>
+
+    <div class="menu-card">
+      <div class="sec-title">Round &amp; Table Controls</div>
+      <div class="menu-row">
+        <div><strong>Player Count</strong><small>Used for Step 1 threat math</small></div>
+        <div class="seg" id="morePlayerSeg"></div>
+      </div>
+      <div class="menu-row">
+        <div><strong>Round Counter</strong><small>Current turn round</small></div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="sm" id="btnMoreRoundDec">−</button>
+          <strong style="min-width:26px;text-align:center;" id="moreRoundVal">1</strong>
+          <button class="sm" id="btnMoreRoundInc">+</button>
+        </div>
+      </div>
+      <div class="fab-row">
+        <button class="success" id="btnMoreNextRound">Next Round ↻</button>
+        <button data-action="phaseThreat" class="warn">+ Phase Threat</button>
+      </div>
+      <div class="fab-row">
+        <button data-ready-all>Ready All</button>
+        <button data-clear-mods>Clear Temp Mods</button>
+      </div>
+    </div>
+
+    <div class="menu-card">
+      <div class="sec-title">Mobile Preferences</div>
+      <div class="menu-row">
+        <div><strong>Keep Screen Awake</strong><small id="wakeStatus">Prevents dimming during play</small></div>
+        <button class="sm switch-btn" id="btnToggleWake">OFF</button>
+      </div>
+      <div class="menu-row">
+        <div><strong>Haptic Tap Feedback</strong><small>Subtle vibration on Android</small></div>
+        <button class="sm switch-btn" id="btnToggleHaptic">ON</button>
+      </div>
+      <div class="menu-row">
+        <div><strong>Compact Cards</strong><small>Hides keyword adders &amp; notes</small></div>
+        <button class="sm switch-btn" id="btnToggleCompact">OFF</button>
+      </div>
+    </div>
+
+    <div class="menu-card">
+      <div class="sec-title">Backup &amp; Restore</div>
+      <div class="fab-row">
+        <button id="btnOpenIO">Copy / Paste JSON</button>
+        <button id="btnDownloadJson">Export .json</button>
+      </div>
+      <div class="fab-row">
+        <button id="btnImportFile">Import .json</button>
+        <button id="btnShareJson">Share</button>
+      </div>
+      <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" />
+    </div>
+
+    <div class="menu-card">
+      <div class="sec-title">Active Modular Sets</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;" id="moreModChips"></div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button class="danger" id="btnAskReset" style="flex:1;">Reset All Data</button>
+      </div>
+    </div>
+
+    <div style="font-size:11.5px;color:var(--muted);text-align:center;padding:4px 8px;">
+      MC Tracker Mobile · 65 Releases · 71 Heroes (through Nov 2026)<br/>
+      Hero, villain &amp; scheme numbers start as editable defaults (except verified entries like Cable &amp; Shifting Corridors).
+    </div>
+  </section>
+</main>
+
+<!-- Bottom Navigation Bar -->
+<nav class="bottom-nav" aria-label="Primary navigation">
+  <button class="nav-btn wide-board-btn" data-view="board"><span class="ico">▦</span><span>Board</span></button>
+  <button class="nav-btn active" data-view="villain"><span class="ico">⚔</span><span>Villain</span></button>
+  <button class="nav-btn" data-view="schemes"><span class="ico">📋</span><span>Schemes</span><span class="nav-badge" id="navSsBadge" style="display:none;">0</span></button>
+  <button class="nav-btn" data-view="heroes"><span class="ico">🛡</span><span>Heroes</span></button>
+  <button class="nav-btn" data-view="setup"><span class="ico">⚙</span><span>Setup</span></button>
+  <button class="nav-btn" data-view="more"><span class="ico">☰</span><span>More</span></button>
+</nav>
+
+<!-- Side Scheme Bottom Sheet -->
+<div class="sheet-bg" id="ssSheet">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3>Add Side Scheme</h3>
+      <button class="sm" data-close="ssSheet">Close</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <input type="text" id="customSSName" placeholder="Custom side scheme name…" />
+      <div style="display:flex;gap:6px;">
+        <select id="customSSType" style="flex:1;">
+          <option value="encounter">Encounter Side Scheme</option>
+          <option value="player">Player Side Scheme</option>
+        </select>
+        <input type="number" id="customSSThreat" style="width:82px;" placeholder="Threat" />
+        <button class="primary" id="btnSpawnCustomSS">Spawn</button>
+      </div>
+    </div>
+    <div class="sec-title">Quick Presets (Editable After Spawn)</div>
+    <div class="picker-grid" id="ssPresetGrid"></div>
+    <div id="ssModSpawnWrap" style="display:none;flex-direction:column;gap:7px;">
+      <div class="sec-title">From Active Modular Sets</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;" id="ssModSpawnBtns"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Export / Import Sheet -->
+<div class="sheet-bg" id="ioSheet">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3>Save / Load JSON</h3>
+      <button class="sm" data-close="ioSheet">Close</button>
+    </div>
+    <textarea id="ioTextarea" rows="8" style="width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;"></textarea>
+    <div class="fab-row">
+      <button id="btnCopyIO">Copy</button>
+      <button class="primary" id="btnLoadIO">Load JSON</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Sheet (replaces window.confirm for mobile WebView reliability) -->
+<div class="sheet-bg" id="confirmSheet">
+  <div class="sheet" style="max-width:420px;">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3 id="confirmTitle">Confirm</h3>
+    </div>
+    <p id="confirmMsg" style="margin:0;color:var(--muted);font-size:14px;line-height:1.4;"></p>
+    <div class="fab-row">
+      <button data-close="confirmSheet">Cancel</button>
+      <button class="danger" id="btnConfirmOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ================= VERIFIED CATALOG DATA (DEC 2026) ================= */
+  const CAMPAIGNS = [
+    {
+      id: 'core', name: 'Core Set', type: 'Core',
+      villains: [
+        { name: 'Rhino', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'The Break-In!', targetPerP: 7, mods: ['Bomb Scare'] },
+        { name: 'Klaw', stage: 'I / II', sch: 2, atk: 2, hpPerP: 12, mainScheme: 'Underground Distribution', targetPerP: 6, mods: ['Masters of Evil'] },
+        { name: 'Ultron', stage: 'I / II', sch: 2, atk: 2, hpPerP: 17, mainScheme: 'The Crimson Cowl', targetPerP: 3, mods: ['Under Attack'] },
+      ]
+    },
+    {
+      id: 'rors', name: 'The Rise of Red Skull', type: 'Campaign',
+      villains: [
+        { name: 'Crossbones', stage: 'I / II', sch: 1, atk: 2, hpPerP: 12, mainScheme: 'Attack on Mount Athena', targetPerP: 3, mods: ['Hydra Assault', 'Weapon Master', 'Legions of Hydra'] },
+        { name: 'Absorbing Man', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'None Shall Pass', targetPerP: 12, mods: ['Hydra Patrol'] },
+        { name: 'Taskmaster', stage: 'I / II', sch: 1, atk: 1, hpPerP: 13, mainScheme: 'Hunting Down Heroes', targetPerP: 6, mods: ['Weapon Master'] },
+        { name: 'Zola', stage: 'I / II', sch: 1, atk: 2, hpPerP: 12, mainScheme: 'The Island of Dr. Zola', targetPerP: 6, mods: ['Under Attack'] },
+        { name: 'Red Skull', stage: 'I / II', sch: 2, atk: 2, hpPerP: 12, mainScheme: 'The Rise of Red Skull', targetPerP: 7, mods: ['Hydra Assault', 'Hydra Patrol'] },
+      ]
+    },
+    {
+      id: 'gmw', name: "The Galaxy's Most Wanted", type: 'Campaign',
+      villains: [
+        { name: 'Brotherhood of Badoon (Drang)', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Terrestrial Invasion', targetPerP: 6, mods: ['Band of Badoon'] },
+        { name: 'Infiltrate the Museum (Collector I)', stage: 'I / II', sch: 1, atk: 1, hpPerP: 12, mainScheme: 'The Grand Collection', targetPerP: 7, mods: ['Galactic Artifacts'] },
+        { name: 'Escape the Museum (Collector II)', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'The Missing Milano', targetPerP: 6, mods: ['Menagerie Medley'] },
+        { name: 'Nebula', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Ambush on Knowhere', targetPerP: 7, mods: ['Space Pirates'] },
+        { name: 'Ronan the Accuser', stage: 'I / II', sch: 2, atk: 2, hpPerP: 18, mainScheme: 'Cut the Power', targetPerP: 7, mods: ['Kree Militants'] },
+      ]
+    },
+    {
+      id: 'mts', name: "The Mad Titan's Shadow", type: 'Campaign',
+      villains: [
+        { name: 'Ebony Maw', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Attack on Knowhere', targetPerP: 6, mods: ['Armies of Titan', 'The Black Order'] },
+        { name: 'Tower Defense (Proxima & Corvus)', stage: 'I / II', sch: 1, atk: 2, hpPerP: 12, mainScheme: 'Defense of Avengers Tower', targetPerP: 6, mods: ['Armies of Titan'], extraVillains: ['Corvus Glaive'] },
+        { name: 'Thanos', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'The Infinity Stones', targetPerP: 6, mods: ['The Black Order', 'Children of Thanos', 'Infinity Gauntlet'] },
+        { name: 'Hela', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: "Odin's Vault", targetPerP: 8, mods: ['Legions of Hel', 'Frost Giants'] },
+        { name: 'Loki', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'All Hail King Loki', targetPerP: 7, mods: ['Enchantress', 'Frost Giants', 'Infinity Gauntlet'] },
+      ]
+    },
+    {
+      id: 'sm', name: 'Sinister Motives', type: 'Campaign',
+      villains: [
+        { name: 'Sandman', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Rumble in the City', targetPerP: 6, mods: ['Down to Earth'] },
+        { name: 'Venom', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Stalked by the Symbiote', targetPerP: 6, mods: ['Symbiotic Strength'] },
+        { name: 'Mysterio', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Maze of Mirrors', targetPerP: 7, mods: ['Whispers of Paranoia', 'Personal Nightmare'] },
+        { name: 'The Sinister Six', stage: 'Active', sch: 1, atk: 2, hpPerP: 10, mainScheme: 'Sinister Assault', targetPerP: 8, mods: ['Guerilla Tactics'] },
+        { name: 'Venom Goblin', stage: 'I / II', sch: 2, atk: 2, hpPerP: 18, mainScheme: 'Three-Front Chaos', targetPerP: 6, mods: ['Symbiotic Strength'] },
+      ]
+    },
+    {
+      id: 'mg', name: 'Mutant Genesis', type: 'Campaign',
+      villains: [
+        { name: 'Sabretooth', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Protect the Senator', targetPerP: 6, mods: ['Mystique', 'Brotherhood'] },
+        { name: 'Project Wideawake', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Operation: Zero Tolerance', targetPerP: 6, mods: ['Sentinels', 'Zero Tolerance'] },
+        { name: 'Master Mold', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Sentinel Production', targetPerP: 6, mods: ['Sentinels'] },
+        { name: 'Mansion Attack', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Save the School', targetPerP: 6, mods: ['Brotherhood', 'Mystique'] },
+        { name: 'Magneto', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Asteroid M', targetPerP: 6, mods: ['Acolytes'] },
+      ]
+    },
+    {
+      id: 'ne', name: 'NeXt Evolution', type: 'Campaign',
+      villains: [
+        { name: 'Morlock Siege (Marauders)', stage: 'Active', sch: 1, atk: 2, hpPerP: 10, mainScheme: 'Morlock Siege', targetPerP: 7, mods: ['Mutant Slayers', 'Military Grade'] },
+        { name: 'On the Run (Marauders)', stage: 'Active', sch: 1, atk: 2, hpPerP: 12, mainScheme: 'On the Run', targetPerP: 6, mods: ['Nasty Boys', 'Black Tom Cassidy'] },
+        { name: 'Juggernaut', stage: 'I / II', sch: 1, atk: 3, hpPerP: 16, mainScheme: 'Unstoppable Force', targetPerP: 7, mods: ['Black Tom Cassidy'] },
+        { name: 'Mister Sinister', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Sinister Experiment', targetPerP: 6, mods: ['Flight', 'Super Strength', 'Telepathy'] },
+        { name: 'Stryfe', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Legacy Virus', targetPerP: 6, mods: ['Extreme Measures', 'Mutant Insurrection'] },
+      ]
+    },
+    {
+      id: 'aoa', name: 'The Age of Apocalypse', type: 'Campaign',
+      villains: [
+        { name: 'Unus', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Infinites Assault', targetPerP: 6, mods: ['Infinites', 'Dystopian Nightmare'] },
+        { name: 'Four Horsemen', stage: 'Active', sch: 2, atk: 2, hpPerP: 12, mainScheme: 'Horsemen of Apocalypse', targetPerP: 6, mods: ['Dark Riders'] },
+        { name: 'Apocalypse', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Age of Apocalypse', targetPerP: 7, mods: ['Savage Land', 'Genosha'] },
+        { name: 'Dark Beast', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Twisted Experiments', targetPerP: 6, mods: ['Blue Moon', 'Celestial Tech'] },
+        { name: 'En Sabah Nur (Apocalypse)', stage: 'I / II', sch: 2, atk: 3, hpPerP: 18, mainScheme: 'Final Judgment', targetPerP: 7, mods: ['Clan Akkaba', 'Hounds'] },
+      ]
+    },
+    {
+      id: 'aos', name: 'Agents of S.H.I.E.L.D.', type: 'Campaign',
+      villains: [
+        { name: 'Black Widow (Yelena Belova)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Black Widow Scenario', targetPerP: 6, mods: ['A.I.M. Abduction'] },
+        { name: 'Batroc', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Batroc Heist', targetPerP: 6, mods: ["Batroc's Brigade", 'A.I.M. Science'] },
+        { name: 'M.O.D.O.K.', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'A.I.M. Holding', targetPerP: 6, mods: ['Scientist Supreme'] },
+        { name: 'Thunderbolts (Citizen V)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Thunderbolts', targetPerP: 6, mods: ['Gravitational Pull', 'Hard Sound', 'Pale Little Spider', 'Power of the Atom', 'Supersonic', 'The Leaper'] },
+        { name: 'Baron Zemo', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Executive Board Conspiracy', targetPerP: 7, mods: ['S.H.I.E.L.D. Executive Board', 'Executive Board Evidence'] },
+      ]
+    },
+    {
+      id: 'cw', name: 'Civil War', type: 'Campaign',
+      villains: [
+        { name: 'Iron Man (Registration Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Registration Main Scheme', targetPerP: 6, mods: ['Cape Killer', 'Martial Law'] },
+        { name: 'Captain Marvel (Registration Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Registration Main Scheme', targetPerP: 6, mods: ['Cape Killer'] },
+        { name: 'Captain America (Resistance Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Resistance Main Scheme', targetPerP: 6, mods: ['Secret Avengers', 'New Avengers'] },
+        { name: 'Spider-Woman (Resistance Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Resistance Main Scheme', targetPerP: 6, mods: ['Defenders', "Hell's Kitchen"] },
+      ]
+    },
+    {
+      id: 'fne', name: 'Fear No Evil', type: 'Campaign',
+      villains: [
+        { name: 'Bullseye', stage: 'I / II', sch: 1, atk: 3, hpPerP: 14, mainScheme: 'The Getaway (Interchangeable)', targetPerP: 6, mods: ['Tracksuit Mafia'] },
+        { name: 'Electro', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Protection Racket (Interchangeable)', targetPerP: 6, mods: ['Disasters'] },
+        { name: 'Hammerhead', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Art Museum Heist (Interchangeable)', targetPerP: 6, mods: ['Tombstone'] },
+        { name: 'Purple Man', stage: 'I / II', sch: 2, atk: 2, hpPerP: 13, mainScheme: 'Stop the Presses! (Interchangeable)', targetPerP: 6, mods: ['Cops'] },
+        { name: 'Typhoid Mary', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'The Raft Breakout (Interchangeable)', targetPerP: 6, mods: ['The Owl'] },
+        { name: 'Kingpin', stage: 'I / II', sch: 2, atk: 2, hpPerP: 18, mainScheme: 'Kingpin Finale', targetPerP: 7, mods: ['Drive', 'Cops'] },
+      ]
+    },
+    {
+      id: 'gg', name: 'The Green Goblin (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'Norman Osborn / Green Goblin (Risky Business)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Hostile Takeover', targetPerP: 6, mods: ['Goblin Gimmicks'] },
+        { name: 'Green Goblin (Mutagen Formula)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Unleashing the Mutagen', targetPerP: 6, mods: ['Goblin Gimmicks'] },
+      ]
+    },
+    {
+      id: 'wc', name: 'The Wrecking Crew (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'Wrecker', stage: 'A / B', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Breakout!', targetPerP: 8, mods: [], extraVillains: ['Thunderball', 'Piledriver', 'Bulldozer'] },
+      ]
+    },
+    {
+      id: 'kang', name: 'The Once and Future Kang (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'Kang the Conqueror', stage: 'I / II / III', sch: 2, atk: 2, hpPerP: 14, mainScheme: "Kang's Arrival", targetPerP: 6, mods: ['Temporal'] },
+      ]
+    },
+    {
+      id: 'hood', name: 'The Hood (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'The Hood', stage: 'I / II / III', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Making Connections', targetPerP: 6, mods: ['Streets of Mayhem', 'Brothers Grimm', 'Ransacked Armory', 'State of Emergency', 'Beasty Boys', 'Mister Hyde', 'Sinister Syndicate'] },
+      ]
+    },
+    {
+      id: 'mojo', name: 'MojoMania (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'Magog', stage: 'I / II', sch: 1, atk: 2, hpPerP: 16, mainScheme: 'Ratings War', targetPerP: 6, mods: ['Sci-Fi'] },
+        { name: 'Spiral', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Channel Surfing', targetPerP: 6, mods: ['Horror', 'Fantasy'] },
+        { name: 'Mojo', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'MojoMania', targetPerP: 6, mods: ['Crime', 'Sitcom', 'Western'] },
+      ]
+    },
+    {
+      id: 'tt', name: 'Trickster Takeover (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'Enchantress', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Enchantress Main Scheme', targetPerP: 6, mods: [] },
+        { name: 'Loki (God of Lies)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'God of Lies Main Scheme', targetPerP: 6, mods: [] },
+      ]
+    },
+    {
+      id: 'ss', name: 'Synthezoid Smackdown (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'She-Hulk (Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Synthezoid Smackdown Scheme', targetPerP: 6, mods: ['Thunderbolts', 'Young Avengers'] },
+        { name: 'Vision (Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Synthezoid Smackdown Scheme', targetPerP: 6, mods: ['Taskmaster', 'S.H.I.E.L.D. Ops'] },
+      ]
+    },
+    {
+      id: 'sl', name: 'Shadowland (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'Dark Protégé (Archpriestess / Daredevil / Elektra / Gorgon / Lady Bullseye / White Tiger)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Shadows in the Night', targetPerP: 6, mods: ['Ninja Swarm', 'Black Flower'] },
+        { name: 'Shifting Corridors', stage: 'I / II', sch: 0, atk: 0, hpPerP: 0, infinite: true, mainScheme: 'Shadow Labyrinth', targetPerP: 6, mods: ['Deadly Contraptions'] },
+        { name: 'Krahllak', stage: 'I / II', sch: 2, atk: 3, hpPerP: 18, mainScheme: 'Heart of Shadow', targetPerP: 6, mods: ['Black Flower', 'Ninja Swarm'] },
+      ]
+    },
+  ];
+
+  const HEROES = [
+    // Core Set (5)
+    { id: 'spidey_pp', name: 'Spider-Man', alt: 'Peter Parker', set: 'Core Set', aspect: 'justice' },
+    { id: 'cap_marvel', name: 'Captain Marvel', alt: 'Carol Danvers', set: 'Core Set', aspect: 'leadership' },
+    { id: 'she_hulk', name: 'She-Hulk', alt: 'Jennifer Walters', set: 'Core Set', aspect: 'aggression' },
+    { id: 'iron_man', name: 'Iron Man', alt: 'Tony Stark', set: 'Core Set', aspect: 'aggression' },
+    { id: 'bp_tchalla', name: 'Black Panther', alt: "T'Challa", set: 'Core Set', aspect: 'protection' },
+    // Wave 1 Hero Packs (6)
+    { id: 'cap_am', name: 'Captain America', alt: 'Steve Rogers', set: 'Wave 1 · Hero Pack', aspect: 'leadership' },
+    { id: 'ms_marvel', name: 'Ms. Marvel', alt: 'Kamala Khan', set: 'Wave 1 · Hero Pack', aspect: 'protection' },
+    { id: 'thor', name: 'Thor', alt: 'Odinson', set: 'Wave 1 · Hero Pack', aspect: 'aggression' },
+    { id: 'black_widow', name: 'Black Widow', alt: 'Natasha Romanoff', set: 'Wave 1 · Hero Pack', aspect: 'justice' },
+    { id: 'dr_strange', name: 'Doctor Strange', alt: 'Stephen Strange', set: 'Wave 1 · Hero Pack', aspect: 'protection' },
+    { id: 'hulk', name: 'Hulk', alt: 'Bruce Banner', set: 'Wave 1 · Hero Pack', aspect: 'aggression' },
+    // Rise of Red Skull + Wave 2 (6)
+    { id: 'hawkeye', name: 'Hawkeye', alt: 'Clint Barton', set: 'The Rise of Red Skull', aspect: 'leadership' },
+    { id: 'spider_woman', name: 'Spider-Woman', alt: 'Jessica Drew', set: 'The Rise of Red Skull', aspect: 'aggression' },
+    { id: 'ant_man', name: 'Ant-Man', alt: 'Scott Lang', set: 'Wave 2 · Hero Pack', aspect: 'leadership' },
+    { id: 'wasp', name: 'Wasp', alt: 'Nadia Van Dyne', set: 'Wave 2 · Hero Pack', aspect: 'aggression' },
+    { id: 'quicksilver', name: 'Quicksilver', alt: 'Pietro Maximoff', set: 'Wave 2 · Hero Pack', aspect: 'protection' },
+    { id: 'scarlet_witch', name: 'Scarlet Witch', alt: 'Wanda Maximoff', set: 'Wave 2 · Hero Pack', aspect: 'justice' },
+    // Galaxy's Most Wanted + Wave 3 (6)
+    { id: 'groot', name: 'Groot', alt: 'Groot', set: "Galaxy's Most Wanted", aspect: 'protection' },
+    { id: 'rocket', name: 'Rocket Raccoon', alt: 'Rocket Raccoon', set: "Galaxy's Most Wanted", aspect: 'aggression' },
+    { id: 'star_lord', name: 'Star-Lord', alt: 'Peter Quill', set: 'Wave 3 · Hero Pack', aspect: 'leadership' },
+    { id: 'gamora', name: 'Gamora', alt: 'Gamora', set: 'Wave 3 · Hero Pack', aspect: 'aggression' },
+    { id: 'drax', name: 'Drax', alt: 'Drax', set: 'Wave 3 · Hero Pack', aspect: 'protection' },
+    { id: 'venom_hero', name: 'Venom', alt: 'Flash Thompson', set: 'Wave 3 · Hero Pack', aspect: 'justice' },
+    // Mad Titan's Shadow + Wave 4 (6)
+    { id: 'adam_warlock', name: 'Adam Warlock', alt: 'Adam Warlock', set: "The Mad Titan's Shadow", aspect: 'basic' },
+    { id: 'spectrum', name: 'Spectrum', alt: 'Monica Rambeau', set: "The Mad Titan's Shadow", aspect: 'leadership' },
+    { id: 'nebula', name: 'Nebula', alt: 'Nebula', set: 'Wave 4 · Hero Pack', aspect: 'justice' },
+    { id: 'war_machine', name: 'War Machine', alt: 'James Rhodes', set: 'Wave 4 · Hero Pack', aspect: 'leadership' },
+    { id: 'valkyrie', name: 'Valkyrie', alt: 'Brunnhilde', set: 'Wave 4 · Hero Pack', aspect: 'aggression' },
+    { id: 'vision', name: 'Vision', alt: 'Vision', set: 'Wave 4 · Hero Pack', aspect: 'protection' },
+    // Sinister Motives + Wave 5 (6)
+    { id: 'ghost_spider', name: 'Ghost-Spider', alt: 'Gwen Stacy', set: 'Sinister Motives', aspect: 'protection' },
+    { id: 'spidey_mm', name: 'Spider-Man (Miles Morales)', alt: 'Miles Morales', set: 'Sinister Motives', aspect: 'justice' },
+    { id: 'nova', name: 'Nova', alt: 'Sam Alexander', set: 'Wave 5 · Hero Pack', aspect: 'aggression' },
+    { id: 'ironheart', name: 'Ironheart', alt: 'Riri Williams', set: 'Wave 5 · Hero Pack', aspect: 'leadership' },
+    { id: 'spider_ham', name: 'Spider-Ham', alt: 'Peter Porker', set: 'Wave 5 · Hero Pack', aspect: 'justice' },
+    { id: 'spdr', name: 'SP//dr', alt: 'Peni Parker', set: 'Wave 5 · Hero Pack', aspect: 'protection' },
+    // Mutant Genesis + Wave 6 (8)
+    { id: 'colossus', name: 'Colossus', alt: 'Piotr Rasputin', set: 'Mutant Genesis', aspect: 'protection' },
+    { id: 'shadowcat', name: 'Shadowcat', alt: 'Kitty Pryde', set: 'Mutant Genesis', aspect: 'aggression' },
+    { id: 'cyclops', name: 'Cyclops', alt: 'Scott Summers', set: 'Wave 6 · Hero Pack', aspect: 'leadership' },
+    { id: 'phoenix', name: 'Phoenix', alt: 'Jean Grey', set: 'Wave 6 · Hero Pack', aspect: 'justice' },
+    { id: 'wolverine', name: 'Wolverine', alt: 'Logan', set: 'Wave 6 · Hero Pack', aspect: 'aggression' },
+    { id: 'storm', name: 'Storm', alt: 'Ororo Munroe', set: 'Wave 6 · Hero Pack', aspect: 'leadership' },
+    { id: 'gambit', name: 'Gambit', alt: 'Remy LeBeau', set: 'Wave 6 · Hero Pack', aspect: 'justice' },
+    { id: 'rogue', name: 'Rogue', alt: 'Anna Marie', set: 'Wave 6 · Hero Pack', aspect: 'protection' },
+    // NeXt Evolution + Wave 7 (6)
+    { id: 'cable', name: 'Cable', alt: 'Nathan Summers', set: 'NeXt Evolution', aspect: 'leadership', hp: 12, thw: 2, atk: 2, def: 2, rec: 4, handHero: 5, handAE: 6 },
+    { id: 'domino', name: 'Domino', alt: 'Neena Thurman', set: 'NeXt Evolution', aspect: 'justice' },
+    { id: 'psylocke', name: 'Psylocke', alt: 'Betsy Braddock', set: 'Wave 7 · Hero Pack', aspect: 'justice' },
+    { id: 'angel', name: 'Angel', alt: 'Warren Worthington III', set: 'Wave 7 · Hero Pack', aspect: 'protection' },
+    { id: 'x23', name: 'X-23', alt: 'Laura Kinney', set: 'Wave 7 · Hero Pack', aspect: 'aggression' },
+    { id: 'deadpool', name: 'Deadpool', alt: 'Wade Wilson', set: 'Wave 7 · Hero Pack', aspect: 'pool' },
+    // Age of Apocalypse + Wave 8 (6)
+    { id: 'bishop', name: 'Bishop', alt: 'Lucas Bishop', set: 'Age of Apocalypse', aspect: 'leadership' },
+    { id: 'magik', name: 'Magik', alt: 'Illyana Rasputin', set: 'Age of Apocalypse', aspect: 'aggression' },
+    { id: 'iceman', name: 'Iceman', alt: 'Bobby Drake', set: 'Wave 8 · Hero Pack', aspect: 'aggression' },
+    { id: 'jubilee', name: 'Jubilee', alt: 'Jubilation Lee', set: 'Wave 8 · Hero Pack', aspect: 'justice' },
+    { id: 'nightcrawler', name: 'Nightcrawler', alt: 'Kurt Wagner', set: 'Wave 8 · Hero Pack', aspect: 'protection' },
+    { id: 'magneto', name: 'Magneto', alt: 'Erik Lehnsherr', set: 'Wave 8 · Hero Pack', aspect: 'leadership' },
+    // Agents of S.H.I.E.L.D. + Wave 9 (6)
+    { id: 'maria_hill', name: 'Maria Hill', alt: 'Maria Hill', set: 'Agents of S.H.I.E.L.D.', aspect: 'leadership' },
+    { id: 'nick_fury', name: 'Nick Fury', alt: 'Nick Fury', set: 'Agents of S.H.I.E.L.D.', aspect: 'justice' },
+    { id: 'bp_shuri', name: 'Black Panther (Shuri)', alt: 'Shuri', set: 'Wave 9 · Hero Pack', aspect: 'justice' },
+    { id: 'silk', name: 'Silk', alt: 'Cindy Moon', set: 'Wave 9 · Hero Pack', aspect: 'protection' },
+    { id: 'falcon', name: 'Falcon', alt: 'Sam Wilson', set: 'Wave 9 · Hero Pack', aspect: 'leadership' },
+    { id: 'winter_soldier', name: 'Winter Soldier', alt: 'Bucky Barnes', set: 'Wave 9 · Hero Pack', aspect: 'aggression' },
+    // Civil War + Wave 10 (4)
+    { id: 'tigra', name: 'Tigra', alt: 'Greer Nelson', set: 'Civil War', aspect: 'aggression' },
+    { id: 'hulkling', name: 'Hulkling', alt: 'Teddy Altman', set: 'Civil War', aspect: 'protection' },
+    { id: 'wonder_man', name: 'Wonder Man', alt: 'Simon Williams', set: 'Wave 10 · Hero Pack', aspect: 'justice' },
+    { id: 'hercules', name: 'Hercules', alt: 'Hercules', set: 'Wave 10 · Hero Pack', aspect: 'leadership' },
+    // Fear No Evil + Defenders Wave 11 (6)
+    { id: 'daredevil', name: 'Daredevil', alt: 'Matt Murdock', set: 'Fear No Evil', aspect: 'justice' },
+    { id: 'echo', name: 'Echo', alt: 'Maya Lopez', set: 'Fear No Evil', aspect: 'protection' },
+    { id: 'jessica_jones', name: 'Jessica Jones', alt: 'Jessica Jones', set: 'Defenders · Hero Pack', aspect: 'justice' },
+    { id: 'luke_cage', name: 'Luke Cage', alt: 'Luke Cage', set: 'Defenders · Hero Pack', aspect: 'leadership' },
+    { id: 'elektra', name: 'Elektra', alt: 'Elektra Natchios', set: 'Defenders · Hero Pack', aspect: 'aggression' },
+    { id: 'iron_fist', name: 'Iron Fist', alt: 'Danny Rand', set: 'Defenders · Hero Pack', aspect: 'protection' },
+  ];
+
+  const MODULAR_SETS = [
+    'Standard', 'Expert', 'Bomb Scare', 'Masters of Evil', 'Under Attack', 'Legions of Hydra', 'The Doomsday Chair',
+    'Goblin Gimmicks', 'A Mess of Things', 'Power Drain', 'Running Interference',
+    'Temporal', 'Anachronauts', 'Master of Time', 'Kree Fanatic (PnP)',
+    'Beasty Boys', 'Brothers Grimm', "Crossfire's Crew", 'Mister Hyde', 'Ransacked Armory',
+    'Sinister Syndicate', 'State of Emergency', 'Streets of Mayhem', 'Wrecking Crew', 'Standard II', 'Expert II',
+    'Hydra Assault', 'Weapon Master', 'Hydra Patrol', 'Experimental Weapons',
+    'Band of Badoon', 'Galactic Artifacts', 'Kree Militants', 'Menagerie Medley', 'Space Pirates', 'Ship Command',
+    'The Black Order', 'Armies of Titan', 'Children of Thanos', 'Infinity Gauntlet', 'Legions of Hel', 'Frost Giants', 'Enchantress',
+    'City in Chaos', 'Down to Earth', 'Goblin Gear', 'Guerilla Tactics', 'Osborn Tech', 'Personal Nightmare',
+    'Sinister Assault', 'Symbiotic Strength', 'Whispers of Paranoia', 'Armadillo', 'Zzzax', 'The Inheritors', "Iron Spider's Sinister Six",
+    'Mystique', 'Brotherhood', 'Zero Tolerance', 'Sentinels', 'Acolytes', 'Future Past',
+    'Crime', 'Fantasy', 'Horror', 'Sci-Fi', 'Sitcom', 'Western', 'Lady Deathstrike',
+    'Hope Summers', 'Flight', 'Super Strength', 'Telepathy', 'Military Grade',
+    'Mutant Slayers', 'Nasty Boys', 'Black Tom Cassidy', 'Extreme Measures', 'Mutant Insurrection',
+    'Infinites', 'Dystopian Nightmare', 'Hounds', 'Dark Riders', 'Savage Land', 'Genosha',
+    'Blue Moon', 'Celestial Tech', 'Clan Akkaba', 'Age of Apocalypse', 'Standard III',
+    'Sauron', 'Arcade', 'Crazy Gang', 'Hellfire',
+    'A.I.M. Abduction', 'A.I.M. Science', "Batroc's Brigade", 'Scientist Supreme', 'S.H.I.E.L.D.',
+    'S.H.I.E.L.D. Executive Board', 'Executive Board Evidence',
+    'Gravitational Pull', 'Hard Sound', 'Pale Little Spider', 'Power of the Atom', 'Supersonic', 'The Leaper',
+    'Extreme Risk', 'Growing Strong', 'Techno', 'Whiteout',
+    "Hell's Kitchen", 'Defenders', 'Secret Avengers', 'New Avengers', 'Cape Killer', 'Martial Law',
+    'Thunderbolts', 'Taskmaster', 'Moon Knight', 'Young Avengers', 'Royal Guard', 'Deadly Duo', 'Scarlet Twins', 'S.H.I.E.L.D. Ops',
+    'All Versus All',
+    'The Getaway', 'Protection Racket', 'The Raft Breakout', 'Art Museum Heist', 'Stop the Presses!',
+    'Disasters', 'Cops', 'Drive', 'The Owl', 'Tombstone', 'Tracksuit Mafia',
+    'Black Flower', 'Deadly Contraptions', 'Ninja Swarm', 'Dark Protégé',
+  ];
+
+  const SIDE_SCHEME_PRESETS = [
+    { name: 'Bomb Scare', src: 'Bomb Scare (Core)', type: 'encounter', threatPerP: 2, accel: 0, icons: { accel: 1, crisis: 0, hazard: 0, amplify: 0 }, keywords: ['Peril'] },
+    { name: 'Dancing Shadows', src: 'Shadowland', type: 'encounter', threatPerP: 3, accel: 0, icons: { accel: 0, crisis: 0, hazard: 0, amplify: 0 }, keywords: [] },
+    { name: 'Beast Mode', src: 'The Hood', type: 'encounter', threatPerP: 3, accel: 0, icons: { accel: 0, crisis: 0, hazard: 0, amplify: 0 }, keywords: [] },
+    { name: 'Crime Pays', src: 'Ransacked Armory (The Hood)', type: 'encounter', threatPerP: 3, accel: 0, icons: { accel: 0, crisis: 0, hazard: 0, amplify: 0 }, keywords: [] },
+    { name: 'Stark Tower', src: 'Civil War', type: 'encounter', threatPerP: 3, accel: 0, icons: { accel: 0, crisis: 0, hazard: 0, amplify: 0 }, keywords: [] },
+    { name: 'Terrestrial Invasion', src: "Galaxy's Most Wanted", type: 'encounter', threatPerP: 3, accel: 0, icons: { accel: 0, crisis: 0, hazard: 0, amplify: 0 }, keywords: [] },
+    { name: 'Protect the Planet', src: "Galaxy's Most Wanted", type: 'encounter', threatPerP: 3, accel: 0, icons: { accel: 0, crisis: 0, hazard: 0, amplify: 0 }, keywords: [] },
+    { name: 'Blockade', src: "Galaxy's Most Wanted", type: 'encounter', threatPerP: 2, accel: 0, icons: { accel: 0, crisis: 1, hazard: 0, amplify: 0 }, keywords: [] },
+    { name: 'State of Emergency', src: 'The Hood', type: 'encounter', threatPerP: 2, accel: 0, icons: { accel: 1, crisis: 0, hazard: 0, amplify: 0 }, keywords: [] },
+    { name: 'Build Support', src: 'Player Side Scheme', type: 'player', threatPerP: 3, accel: 0, icons: { accel: 0, crisis: 0, hazard: 0, amplify: 0 }, keywords: ['Victory 1'] },
+    { name: 'Superpower Training', src: 'Player Side Scheme', type: 'player', threatPerP: 3, accel: 0, icons: { accel: 0, crisis: 0, hazard: 0, amplify: 0 }, keywords: ['Victory 1'] },
+  ];
+
+  const COMMON_KEYWORDS = [
+    'Guard', 'Patrol', 'Overkill', 'Piercing', 'Ranged', 'Retaliate 1', 'Retaliate 2',
+    'Steady', 'Stalwart', 'Toughness', 'Quickstrike', 'Villainous', 'Peril', 'Permanent',
+    'Surge', 'Hinder', 'Incite', 'Amplify', 'Setup', 'Victory 1', 'Guarded', 'Aerial',
+    'Formidable', 'Elusive', 'Discount', 'Prerequisite', 'Starting', 'Vulnerable',
+    'Temporary', 'Restricted', 'Linked', 'Teamwork'
+  ];
+  const ASPECTS = ['aggression', 'justice', 'leadership', 'protection', 'pool', 'basic'];
+  const DIFFICULTIES = ['Standard', 'Expert', 'Standard II', 'Standard II + Expert II', 'Standard III', 'Heroic', 'Skirmish'];
+
+  /* ================= STATE & PREFS ================= */
+  const STORAGE_KEY = 'mc_tracker_v2';
+  const LEGACY_KEY = 'mc_tracker_v1';
+  const PREFS_KEY = 'mc_tracker_prefs_v2';
+
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  let historyStack = [];
+  let activeView = window.innerWidth >= 1024 ? 'board' : (location.hash.replace('#', '') || 'villain');
+  if (!['board','villain','schemes','heroes','setup','more'].includes(activeView)) activeView = 'villain';
+  let activeSetupTab = 'camp';
+  let heroFocus = 'all'; // 'all' or hero index number
+  let deferredInstall = null;
+  let wakeLockSentinel = null;
+  let confirmCb = null;
+
+  let prefs = (() => {
+    try { return { haptics: true, compact: false, wakeLock: false, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
+    catch { return { haptics: true, compact: false, wakeLock: false }; }
+  })();
+  function savePrefs() {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
+  }
+
+  function vibe(ms = 12) {
+    if (prefs.haptics && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(ms); } catch {}
+    }
+  }
+
+  function makeVillain(cfg, pCount) {
+    const isInf = !!cfg.infinite;
+    const hpMax = isInf ? 0 : (cfg.hpPerP || 14) * pCount;
+    return {
+      id: uid(), name: cfg.name, stage: cfg.stage || 'I / II',
+      hp: hpMax, hpMax, infinite: isInf,
+      sch: cfg.sch ?? 2, atk: cfg.atk ?? 2, modSch: 0, modAtk: 0,
+      statuses: { tough: 0, stunned: 0, confused: 0, weakened: 0, empowered: 0 },
+      keywords: [], note: '',
+    };
+  }
+
+  function makeHero(h) {
+    return {
+      id: uid(), heroId: h.id, name: h.name, alt: h.alt || h.name,
+      set: h.set || 'Custom', aspect: h.aspect || 'leadership',
+      form: 'hero', exhausted: false,
+      hp: h.hp ?? 10, hpMax: h.hp ?? 10,
+      thw: h.thw ?? 2, atk: h.atk ?? 2, def: h.def ?? 2, rec: h.rec ?? 3,
+      modThw: 0, modAtk: 0, modDef: 0, modRec: 0,
+      handHero: h.handHero ?? 5, handAE: h.handAE ?? 6,
+      statuses: { tough: 0, stunned: 0, confused: 0, weakened: 0, empowered: 0 },
+      counterLabel: 'Counters', counterVal: 0, keywords: [], note: '',
+    };
+  }
+
+  function createDefaultState() {
+    const pCount = 2;
+    const core = CAMPAIGNS[0];
+    const rhino = core.villains[0];
+    return {
+      playerCount: pCount, round: 1, firstPlayerIdx: 0,
+      campaignId: 'core', campaignName: core.name, difficulty: 'Standard',
+      encounterSets: ['Standard', 'Bomb Scare'], customModulars: [],
+      villains: [makeVillain(rhino, pCount)],
+      mainScheme: {
+        name: rhino.mainScheme, stage: '1B', threat: 0, target: rhino.targetPerP * pCount,
+        baseAdd: 1, accelTokens: 0, icons: { accel: 0, crisis: 0, hazard: 0, amplify: 0 },
+        keywords: [], note: '',
+      },
+      sideSchemes: [],
+      heroes: [makeHero(HEROES[0]), makeHero(HEROES[1])],
+      victoryDisplay: [],
+    };
+  }
+
+  let state = (() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && Array.isArray(p.heroes) && Array.isArray(p.villains) && p.mainScheme) return p;
+      }
+    } catch {}
+    return createDefaultState();
+  })();
+
+  let draft = null;
+  function initDraft() {
+    const camp = CAMPAIGNS.find(c => c.id === state.campaignId) || CAMPAIGNS[0];
+    const vIdx = camp.villains.findIndex(v => v.name === state.villains[0]?.name);
+    draft = {
+      playerCount: state.playerCount,
+      campaignId: camp.id,
+      villainIdx: vIdx >= 0 ? vIdx : 0,
+      difficulty: state.difficulty,
+      encounterSets: new Set(state.encounterSets || []),
+      heroIds: state.heroes.map(h => h.heroId),
+      modFilter: '',
+      heroFilter: '',
+    };
+  }
+  initDraft();
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+  function pushUndo() {
+    historyStack.push(JSON.stringify(state));
+    if (historyStack.length > 25) historyStack.shift();
+  }
+  function mutate(fn, skipUndo = false, hapticMs = 12) {
+    if (!skipUndo) pushUndo();
+    fn();
+    save();
+    if (hapticMs) vibe(hapticMs);
+    render();
+  }
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+  function askConfirm(title, msg, onOk) {
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmMsg').textContent = msg;
+    confirmCb = onOk;
+    document.getElementById('confirmSheet').classList.add('open');
+  }
+
+  /* ================= WAKE LOCK ================= */
+  async function syncWakeLock() {
+    const statusEl = document.getElementById('wakeStatus');
+    const btn = document.getElementById('btnToggleWake');
+    if (!('wakeLock' in navigator)) {
+      btn.textContent = 'N/A';
+      btn.disabled = true;
+      statusEl.textContent = 'Not supported in this browser';
+      return;
+    }
+    btn.textContent = prefs.wakeLock ? 'ON' : 'OFF';
+    btn.classList.toggle('success', prefs.wakeLock);
+    if (prefs.wakeLock) {
+      try {
+        if (!wakeLockSentinel) {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+        }
+        statusEl.textContent = 'Active — screen stays on';
+      } catch {
+        statusEl.textContent = 'Blocked (tap to retry)';
+      }
+    } else {
+      if (wakeLockSentinel) {
+        try { await wakeLockSentinel.release(); } catch {}
+        wakeLockSentinel = null;
+      }
+      statusEl.textContent = 'Prevents dimming during play';
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && prefs.wakeLock) syncWakeLock();
+  });
+
+  /* ================= HELPERS & RENDER BLOCKS ================= */
+  function getTotals() {
+    const t = { accel: 0, crisis: 0, hazard: 0, amplify: 0, accelTokens: 0 };
+    const add = (sc) => {
+      if (!sc) return;
+      t.accelTokens += Number(sc.accelTokens || 0);
+      const ic = sc.icons || {};
+      t.accel += Number(ic.accel || 0);
+      t.crisis += Number(ic.crisis || 0);
+      t.hazard += Number(ic.hazard || 0);
+      t.amplify += Number(ic.amplify || 0);
+    };
+    add(state.mainScheme);
+    state.sideSchemes.forEach(add);
+    return t;
+  }
+  const hpCol = p => p > 55 ? '#10b981' : p > 25 ? '#f59e0b' : '#ef4444';
+  const thCol = p => p >= 85 ? '#ef4444' : p >= 55 ? '#f59e0b' : '#3b82f6';
+
+  function statusHTML(obj, scope, idx) {
+    const defs = [['tough','Tough'],['stunned','Stunned'],['confused','Confused'],['weakened','Weakened'],['empowered','Empowered']];
+    const st = obj.statuses || {};
+    return defs.map(([k, lbl]) => {
+      const cnt = st[k] || 0;
+      return `<div class="st-group ${k} ${cnt > 0 ? 'on' : ''}">
+        <button class="st-btn" data-action="status" data-scope="${scope}" data-idx="${idx}" data-key="${k}" data-delta="1">
+          ${lbl}${cnt > 0 ? `<span class="st-cnt">${cnt}</span>` : ''}
+        </button>
+        ${cnt > 0 ? `<button class="st-minus" data-action="status" data-scope="${scope}" data-idx="${idx}" data-key="${k}" data-delta="-1" aria-label="Remove one ${lbl}">−</button>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  function keywordsHTML(obj, scope, idx) {
+    const kws = obj.keywords || [];
+    const chips = kws.map((kw, ki) =>
+      `<span class="kw-pill">${esc(kw)}<button data-action="rmkw" data-scope="${scope}" data-idx="${idx}" data-ki="${ki}" aria-label="Remove ${esc(kw)}">×</button></span>`
+    ).join('');
+    const opts = COMMON_KEYWORDS.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+    return `<div class="kw-list">${chips || '<span style="font-size:11px;color:var(--muted);">No keywords</span>'}</div>
+      <div class="kw-add-row">
+        <select data-kw-select="${scope}-${idx}"><option value="">+ Keyword…</option>${opts}</select>
+        <input type="text" placeholder="Custom…" data-kw-input="${scope}-${idx}" />
+        <button class="sm" data-action="addkw" data-scope="${scope}" data-idx="${idx}">Add</button>
+      </div>`;
+  }
+
+  function schemeIconsHTML(sc, scope, idx) {
+    const ic = sc.icons || { accel: 0, crisis: 0, hazard: 0, amplify: 0 };
+    const tile = (key, label, val, cls) => `
+      <div class="icon-tile ${val > 0 ? 'on ' + cls : ''}">
+        <span class="ilbl">${label}</span>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button data-action="sicon" data-scope="${scope}" data-idx="${idx}" data-key="${key}" data-delta="-1">−</button>
+          <strong style="min-width:14px;text-align:center;">${val}</strong>
+          <button data-action="sicon" data-scope="${scope}" data-idx="${idx}" data-key="${key}" data-delta="1">+</button>
+        </div>
+      </div>`;
+    return `<div class="icons-grid">
+      ${tile('accelTokens', 'Tokens', sc.accelTokens || 0, 'accel')}
+      ${tile('accel', '⚡ Accel', ic.accel || 0, 'accel')}
+      ${tile('crisis', '⚠ Crisis', ic.crisis || 0, 'crisis')}
+      ${tile('hazard', '★ Hazard', ic.hazard || 0, 'hazard')}
+      ${tile('amplify', '✦ Amplify', ic.amplify || 0, 'amplify')}
+    </div>`;
+  }
+
+  function renderVillainCard(v, i) {
+    const pct = v.infinite ? 100 : (v.hpMax > 0 ? Math.max(0, Math.min(100, (v.hp / v.hpMax) * 100)) : 0);
+    return `<article class="card villain">
+      <div class="card-head">
+        <div style="flex:1;min-width:0;">
+          <input type="text" class="title-edit" value="${esc(v.name)}" data-field="v-name" data-idx="${i}" />
+          <div class="card-meta">
+            <span>Stage</span>
+            <input type="text" class="inline-mini" value="${esc(v.stage)}" data-field="v-stage" data-idx="${i}" />
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button class="xs ${v.infinite ? 'primary' : ''}" data-action="vinf" data-idx="${i}">${v.infinite ? '∞ ON' : '∞ HP'}</button>
+          ${state.villains.length > 1 ? `<button class="xs danger" data-action="rmv" data-idx="${i}">✕</button>` : ''}
+        </div>
+      </div>
+      <div class="meter">
+        ${v.infinite
+          ? `<div style="text-align:center;padding:8px 0;font-size:20px;font-weight:900;color:#c4b5fd;">∞ HP · Indestructible</div>`
+          : `<div class="meter-row">
+              <div class="meter-btns">
+                <button class="big-step danger" data-action="vhp" data-idx="${i}" data-delta="-5">−5</button>
+                <button class="big-step danger" data-action="vhp" data-idx="${i}" data-delta="-1">−1</button>
+              </div>
+              <div class="meter-center">
+                <input type="number" class="num-big" inputmode="numeric" value="${v.hp}" data-field="v-hp" data-idx="${i}" />
+                <span class="slash">/</span>
+                <input type="number" class="num-max" inputmode="numeric" value="${v.hpMax}" data-field="v-hpMax" data-idx="${i}" />
+              </div>
+              <div class="meter-btns">
+                <button class="big-step success" data-action="vhp" data-idx="${i}" data-delta="1">+1</button>
+                <button class="big-step success" data-action="vhp" data-idx="${i}" data-delta="5">+5</button>
+              </div>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${hpCol(pct)};"></div></div>`}
+      </div>
+      <div class="stats-row">
+        <div class="stat-tile">
+          <span class="stat-lbl">SCH</span>
+          <div class="stat-ctrl">
+            <button data-action="vstat" data-idx="${i}" data-key="sch" data-delta="-1">−</button>
+            <span class="stat-num">${v.sch}</span>
+            <button data-action="vstat" data-idx="${i}" data-key="sch" data-delta="1">+</button>
+          </div>
+          <div class="stat-ctrl">
+            <button class="stat-mod-btn" data-action="vstat" data-idx="${i}" data-key="modSch" data-delta="-1">−</button>
+            <span class="stat-mod ${v.modSch < 0 ? 'neg' : ''}">${v.modSch >= 0 ? '+' : ''}${v.modSch}</span>
+            <button class="stat-mod-btn" data-action="vstat" data-idx="${i}" data-key="modSch" data-delta="1">+</button>
+          </div>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-lbl">ATK</span>
+          <div class="stat-ctrl">
+            <button data-action="vstat" data-idx="${i}" data-key="atk" data-delta="-1">−</button>
+            <span class="stat-num">${v.atk}</span>
+            <button data-action="vstat" data-idx="${i}" data-key="atk" data-delta="1">+</button>
+          </div>
+          <div class="stat-ctrl">
+            <button class="stat-mod-btn" data-action="vstat" data-idx="${i}" data-key="modAtk" data-delta="-1">−</button>
+            <span class="stat-mod ${v.modAtk < 0 ? 'neg' : ''}">${v.modAtk >= 0 ? '+' : ''}${v.modAtk}</span>
+            <button class="stat-mod-btn" data-action="vstat" data-idx="${i}" data-key="modAtk" data-delta="1">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="status-wrap">${statusHTML(v, 'v', i)}</div>
+      ${keywordsHTML(v, 'v', i)}
+      <div class="note-wrap"><input type="text" class="note-box" placeholder="Attachments / triggers…" value="${esc(v.note)}" data-field="v-note" data-idx="${i}" /></div>
+    </article>`;
+  }
+
+  function renderMainSchemeCard(perRound) {
+    const ms = state.mainScheme;
+    const pct = ms.target > 0 ? Math.max(0, Math.min(100, (ms.threat / ms.target) * 100)) : 0;
+    return `<article class="card main-scheme">
+      <div class="card-head">
+        <div style="flex:1;min-width:0;">
+          <input type="text" class="title-edit" value="${esc(ms.name)}" data-field="ms-name" />
+          <div class="card-meta">
+            <span>Main Scheme · Stage</span>
+            <input type="text" class="inline-mini" style="width:48px;" value="${esc(ms.stage)}" data-field="ms-stage" />
+            <span>Base/P</span>
+            <input type="number" inputmode="numeric" class="inline-mini" style="width:44px;" value="${ms.baseAdd}" data-field="ms-baseAdd" min="0" />
+          </div>
+        </div>
+        <button class="sm warn" data-action="phaseThreat">+${perRound}</button>
+      </div>
+      <div class="meter">
+        <div class="meter-row">
+          <div class="meter-btns">
+            <button class="big-step" data-action="msth" data-delta="-5">−5</button>
+            <button class="big-step" data-action="msth" data-delta="-1">−1</button>
+          </div>
+          <div class="meter-center">
+            <input type="number" class="num-big" inputmode="numeric" value="${ms.threat}" data-field="ms-threat" />
+            <span class="slash">/</span>
+            <input type="number" class="num-max" inputmode="numeric" value="${ms.target}" data-field="ms-target" />
+          </div>
+          <div class="meter-btns">
+            <button class="big-step warn" data-action="msth" data-delta="1">+1</button>
+            <button class="big-step warn" data-action="msth" data-delta="5">+5</button>
+          </div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${thCol(pct)};"></div></div>
+      </div>
+      ${schemeIconsHTML(ms, 'ms', 0)}
+      ${keywordsHTML(ms, 'ms', 0)}
+      <div class="note-wrap"><input type="text" class="note-box" placeholder="Advance rule / reminder…" value="${esc(ms.note)}" data-field="ms-note" /></div>
+    </article>`;
+  }
+
+  function renderSideSchemeCard(ss, i) {
+    return `<article class="card side-scheme ${ss.type === 'player' ? 'player-ss' : ''}">
+      <div class="card-head">
+        <div style="flex:1;min-width:0;">
+          <input type="text" class="title-edit" value="${esc(ss.name)}" data-field="ss-name" data-idx="${i}" />
+          <div class="card-meta">
+            <button class="xs" data-action="sstype" data-idx="${i}">${ss.type === 'player' ? 'Player Scheme' : 'Encounter Scheme'}</button>
+            ${ss.src ? `<span>${esc(ss.src)}</span>` : ''}
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button class="xs success" data-action="ssdef" data-idx="${i}">Cleared ✓</button>
+          <button class="xs danger" data-action="ssrm" data-idx="${i}">✕</button>
+        </div>
+      </div>
+      <div class="meter">
+        <div class="meter-row">
+          <div class="meter-btns">
+            <button class="big-step" data-action="ssth" data-idx="${i}" data-delta="-3">−3</button>
+            <button class="big-step" data-action="ssth" data-idx="${i}" data-delta="-1">−1</button>
+          </div>
+          <div class="meter-center">
+            <input type="number" class="num-big" inputmode="numeric" value="${ss.threat}" data-field="ss-threat" data-idx="${i}" />
+          </div>
+          <div class="meter-btns">
+            <button class="big-step warn" data-action="ssth" data-idx="${i}" data-delta="1">+1</button>
+            <button class="big-step warn" data-action="ssth" data-idx="${i}" data-delta="3">+3</button>
+          </div>
+        </div>
+      </div>
+      ${schemeIconsHTML(ss, 'ss', i)}
+      ${keywordsHTML(ss, 'ss', i)}
+      <div class="note-wrap"><input type="text" class="note-box" placeholder="When Revealed / Defeated note…" value="${esc(ss.note)}" data-field="ss-note" data-idx="${i}" /></div>
+    </article>`;
+  }
+
+  function renderHeroCard(h, i) {
+    const pct = h.hpMax > 0 ? Math.max(0, Math.min(100, (h.hp / h.hpMax) * 100)) : 0;
+    const isAE = h.form === 'alter-ego';
+    const isFP = i === (state.firstPlayerIdx % Math.max(1, state.heroes.length));
+    const tile = (lbl, baseKey, modKey, hi) => `
+      <div class="stat-tile ${hi ? 'hi' : ''}">
+        <span class="stat-lbl">${lbl}</span>
+        <div class="stat-ctrl">
+          <button data-action="hstat" data-idx="${i}" data-key="${baseKey}" data-delta="-1">−</button>
+          <span class="stat-num">${h[baseKey]}</span>
+          <button data-action="hstat" data-idx="${i}" data-key="${baseKey}" data-delta="1">+</button>
+        </div>
+        <div class="stat-ctrl">
+          <button class="stat-mod-btn" data-action="hstat" data-idx="${i}" data-key="${modKey}" data-delta="-1">−</button>
+          <span class="stat-mod ${h[modKey] < 0 ? 'neg' : ''}">${h[modKey] >= 0 ? '+' : ''}${h[modKey]}</span>
+          <button class="stat-mod-btn" data-action="hstat" data-idx="${i}" data-key="${modKey}" data-delta="1">+</button>
+        </div>
+      </div>`;
+    return `<article class="card hero ${esc(h.aspect)} ${isAE ? 'alter-ego' : ''}">
+      <div class="card-head">
+        <div style="min-width:0;">
+          <div style="font-size:17px;font-weight:900;line-height:1.15;">${isAE ? esc(h.alt) : esc(h.name)}</div>
+          <div class="card-meta">${isAE ? esc(h.name) : esc(h.alt)} · ${esc(h.set)}</div>
+        </div>
+        <button class="sm primary" data-action="form" data-idx="${i}" style="flex-shrink:0;">${isAE ? 'Alter-Ego' : 'Hero'}</button>
+      </div>
+      <div class="hero-toggles">
+        <button class="xs ${isFP ? 'warn' : ''}" data-action="fp" data-idx="${i}">${isFP ? '★ 1P' : '1P'}</button>
+        <button class="xs ${h.exhausted ? 'danger' : 'success'}" data-action="exh" data-idx="${i}">${h.exhausted ? 'Exhausted' : 'Ready'}</button>
+        <select data-field="h-aspect" data-idx="${i}" style="padding:4px 8px;font-size:14px;">
+          ${ASPECTS.map(a => `<option value="${a}" ${h.aspect === a ? 'selected' : ''}>${a === 'pool' ? "'Pool" : a[0].toUpperCase() + a.slice(1)}</option>`).join('')}
+        </select>
+        <span class="chip">Hand: ${isAE ? h.handAE : h.handHero}</span>
+      </div>
+      <div class="meter">
+        <div class="meter-row">
+          <div class="meter-btns">
+            <button class="big-step danger" data-action="hhp" data-idx="${i}" data-delta="-5">−5</button>
+            <button class="big-step danger" data-action="hhp" data-idx="${i}" data-delta="-1">−1</button>
+          </div>
+          <div class="meter-center">
+            <input type="number" class="num-big" inputmode="numeric" value="${h.hp}" data-field="h-hp" data-idx="${i}" />
+            <span class="slash">/</span>
+            <input type="number" class="num-max" inputmode="numeric" value="${h.hpMax}" data-field="h-hpMax" data-idx="${i}" />
+          </div>
+          <div class="meter-btns">
+            <button class="big-step success" data-action="hhp" data-idx="${i}" data-delta="1">+1</button>
+            <button class="big-step success" data-action="hhp" data-idx="${i}" data-delta="5">+5</button>
+          </div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${hpCol(pct)};"></div></div>
+      </div>
+      <div class="stats-row">
+        ${tile('THW','thw','modThw',false)}
+        ${tile('ATK','atk','modAtk',false)}
+        ${tile('DEF','def','modDef',false)}
+        ${tile('REC','rec','modRec',isAE)}
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0e1421;border:1px solid var(--border-soft);border-radius:10px;padding:6px 9px;">
+        <input type="text" value="${esc(h.counterLabel)}" data-field="h-clabel" data-idx="${i}" style="flex:1;background:transparent;border:none;padding:2px 4px;font-size:14px;font-weight:700;" />
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="xs" data-action="hstat" data-idx="${i}" data-key="counterVal" data-delta="-1">−</button>
+          <strong style="min-width:22px;text-align:center;font-size:16px;">${h.counterVal || 0}</strong>
+          <button class="xs" data-action="hstat" data-idx="${i}" data-key="counterVal" data-delta="1">+</button>
+        </div>
+      </div>
+      <div class="status-wrap">${statusHTML(h, 'h', i)}</div>
+      ${keywordsHTML(h, 'h', i)}
+      <div class="note-wrap"><input type="text" class="note-box" placeholder="Engaged minions / upgrades / reminder…" value="${esc(h.note)}" data-field="h-note" data-idx="${i}" /></div>
+    </article>`;
+  }
+
+  /* ================= RENDER ALL ================= */
+  function render() {
+    document.getElementById('appShell').classList.toggle('compact', prefs.compact);
+    document.getElementById('hdrScenario').textContent = state.villains[0]?.name || 'Marvel Champions';
+    document.getElementById('hdrSub').textContent = `${state.campaignName} · ${state.playerCount}P · ${state.difficulty}`;
+    document.getElementById('hdrRoundNum').textContent = state.round;
+    document.getElementById('moreRoundVal').textContent = state.round;
+    document.getElementById('btnUndo').disabled = historyStack.length === 0;
+
+    // Nav view switching
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${activeView}`));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === activeView));
+
+    // Badge
+    const ssBadge = document.getElementById('navSsBadge');
+    if (state.sideSchemes.length > 0) {
+      ssBadge.style.display = 'grid';
+      ssBadge.textContent = state.sideSchemes.length;
+    } else ssBadge.style.display = 'none';
+
+    // Totals & alert strip
+    const tot = getTotals();
+    const perRound = (state.mainScheme.baseAdd * state.playerCount) + tot.accel + tot.accelTokens;
+    const strip = document.getElementById('boardStrip');
+    strip.innerHTML =
+      `<span class="chip accel">Step 1: +${perRound}/R</span>` +
+      (tot.crisis > 0 ? `<span class="chip crisis">⚠ CRISIS (${tot.crisis})</span>` : '') +
+      (tot.hazard > 0 ? `<span class="chip hazard">★ Hazard +${tot.hazard}</span>` : '') +
+      (tot.amplify > 0 ? `<span class="chip amp">✦ Amplify +${tot.amplify}</span>` : '') +
+      `<span class="chip camp">${esc(state.campaignName)}</span>`;
+
+    // Big phase button label
+    document.getElementById('btnBigPhaseThreat').textContent = `+${perRound} Phase Threat`;
+
+    // Villain + Main Scheme
+    const vHtml = state.villains.map(renderVillainCard).join('') + renderMainSchemeCard(perRound);
+    document.getElementById('villainList').innerHTML = vHtml;
+    document.getElementById('wideVillains').innerHTML = vHtml;
+
+    // Side Schemes
+    const ssHtml = state.sideSchemes.length
+      ? state.sideSchemes.map(renderSideSchemeCard).join('')
+      : `<div class="empty-hint">No active side schemes. Tap <strong>+ Add Side Scheme</strong> above to add one.</div>`;
+    document.getElementById('sideSchemeList').innerHTML = ssHtml;
+    document.getElementById('wideSchemes').innerHTML = ssHtml;
+    document.getElementById('wideSsCount').textContent = `(${state.sideSchemes.length})`;
+
+    const vWrap = document.getElementById('victoryWrap');
+    if (state.victoryDisplay.length) {
+      vWrap.style.display = 'flex';
+      document.getElementById('victoryList').innerHTML = state.victoryDisplay.map(x => `<span class="chip">${esc(x)}</span>`).join('');
+    } else vWrap.style.display = 'none';
+
+    // Heroes Strip + Cards
+    if (typeof heroFocus === 'number' && heroFocus >= state.heroes.length) heroFocus = 'all';
+    const fpIdx = state.firstPlayerIdx % Math.max(1, state.heroes.length);
+    document.getElementById('heroStrip').innerHTML =
+      `<button class="hero-tab ${heroFocus === 'all' ? 'active' : ''}" data-hfocus="all">All (${state.heroes.length})</button>` +
+      state.heroes.map((h, i) => `
+        <button class="hero-tab ${heroFocus === i ? 'active' : ''}" data-hfocus="${i}">
+          <span class="hero-dot dot-${esc(h.aspect)}"></span>
+          <span>${i === fpIdx ? '★ ' : ''}${esc(h.name.split(' (')[0])}</span>
+          <strong style="color:${hpCol(h.hpMax > 0 ? h.hp/h.hpMax*100 : 100)};">${h.hp}</strong>
+          ${h.form === 'alter-ego' ? '<span style="font-size:10px;opacity:.75;">AE</span>' : ''}
+          ${h.exhausted ? '<span style="font-size:10px;color:#fca5a5;">EX</span>' : ''}
+        </button>`).join('');
+
+    const visibleHeroes = heroFocus === 'all'
+      ? state.heroes.map((h, i) => renderHeroCard(h, i)).join('')
+      : renderHeroCard(state.heroes[heroFocus], heroFocus);
+    document.getElementById('heroList').innerHTML = visibleHeroes;
+    document.getElementById('wideHeroes').innerHTML = state.heroes.map((h, i) => renderHeroCard(h, i)).join('');
+    document.getElementById('wideHeroCount').textContent = `(${state.heroes.length})`;
+
+    // More Tab
+    document.getElementById('morePlayerSeg').innerHTML = [1,2,3,4].map(n =>
+      `<button class="${state.playerCount === n ? 'active' : ''}" data-pcount="${n}">${n}P</button>`
+    ).join('');
+    const hBtn = document.getElementById('btnToggleHaptic');
+    hBtn.textContent = prefs.haptics ? 'ON' : 'OFF';
+    hBtn.classList.toggle('success', prefs.haptics);
+    const cBtn = document.getElementById('btnToggleCompact');
+    cBtn.textContent = prefs.compact ? 'ON' : 'OFF';
+    cBtn.classList.toggle('success', prefs.compact);
+    document.getElementById('moreModChips').innerHTML = (state.encounterSets || []).length
+      ? state.encounterSets.map(m => `<span class="chip mod">${esc(m)}</span>`).join('')
+      : '<span style="font-size:12px;color:var(--muted);">None selected</span>';
+  }
+
+  /* ================= SETUP TAB (non-blurring live search) ================= */
+  function renderSetupStatic() {
+    document.querySelectorAll('[data-stab]').forEach(b => b.classList.toggle('active', b.dataset.stab === activeSetupTab));
+    document.getElementById('setup-camp').style.display = activeSetupTab === 'camp' ? 'flex' : 'none';
+    document.getElementById('setup-mods').style.display = activeSetupTab === 'mods' ? 'flex' : 'none';
+    document.getElementById('setup-heroes').style.display = activeSetupTab === 'heroes' ? 'flex' : 'none';
+
+    document.getElementById('setupPlayerSeg').innerHTML = [1,2,3,4].map(n =>
+      `<button class="${draft.playerCount === n ? 'active' : ''}" data-dplayers="${n}">${n}P</button>`
+    ).join('');
+    const diffSel = document.getElementById('setupDiffSel');
+    diffSel.innerHTML = DIFFICULTIES.map(d => `<option value="${esc(d)}" ${draft.difficulty === d ? 'selected' : ''}>${esc(d)}</option>`).join('');
+
+    const camp = CAMPAIGNS.find(c => c.id === draft.campaignId) || CAMPAIGNS[0];
+    document.getElementById('setupCampGrid').innerHTML = CAMPAIGNS.map(c =>
+      `<button class="pick-card ${c.id === draft.campaignId ? 'selected' : ''}" data-dcamp="${c.id}">
+        <strong>${esc(c.name)}</strong><span>${esc(c.type)} · ${c.villains.length} scenario(s)</span>
+      </button>`).join('');
+    document.getElementById('setupVillainGrid').innerHTML = camp.villains.map((v, i) =>
+      `<button class="pick-card ${i === draft.villainIdx ? 'selected' : ''}" data-dvillain="${i}">
+        <strong>${esc(v.name)}</strong><span>${esc(v.mainScheme)}${v.extraVillains ? ' · Multi' : ''}</span>
+      </button>`).join('');
+    const vCfg = camp.villains[draft.villainIdx] || camp.villains[0];
+    document.getElementById('setupRecMods').textContent =
+      `Auto-selected modulars: ${vCfg.mods.length ? vCfg.mods.join(', ') : 'None'}`;
+
+    document.getElementById('modSearchInp').value = draft.modFilter;
+    document.getElementById('heroSearchInp').value = draft.heroFilter;
+    renderSetupModGrid();
+    renderSetupHeroGrid();
+    updateApplySummary();
+  }
+
+  function renderSetupModGrid() {
+    const q = (draft.modFilter || '').toLowerCase();
+    const all = [...new Set([...MODULAR_SETS, ...(state.customModulars || [])])];
+    const list = all.filter(m => m.toLowerCase().includes(q));
+    document.getElementById('modSelectedSummary').textContent =
+      `Selected (${draft.encounterSets.size}): ${[...draft.encounterSets].join(', ') || 'None'}`;
+    document.getElementById('setupModGrid').innerHTML = list.map(m =>
+      `<button class="pick-card ${draft.encounterSets.has(m) ? 'selected' : ''}" data-dmod="${esc(m)}">
+        <strong>${esc(m)}</strong><span>${draft.encounterSets.has(m) ? 'Included ✓' : 'Tap to add'}</span>
+      </button>`).join('') || `<div class="empty-hint" style="grid-column:1/-1;">No matching modular sets.</div>`;
+  }
+
+  function renderSetupHeroGrid() {
+    const q = (draft.heroFilter || '').toLowerCase();
+    const list = HEROES.filter(h => `${h.name} ${h.alt} ${h.set} ${h.aspect}`.toLowerCase().includes(q));
+    document.getElementById('heroSelectedSummary').textContent =
+      `Selected (${draft.heroIds.length}/4): ${draft.heroIds.map(id => HEROES.find(h=>h.id===id)?.name).filter(Boolean).join(', ') || 'None'}`;
+    document.getElementById('setupHeroGrid').innerHTML = list.map(h => {
+      const sel = draft.heroIds.includes(h.id);
+      return `<button class="pick-card ${sel ? 'selected' : ''}" data-dhero="${h.id}">
+        <strong>${esc(h.name)}${sel ? ' ✓' : ''}</strong>
+        <span>${esc(h.alt)} · ${esc(h.set)}</span>
+      </button>`;
+    }).join('') || `<div class="empty-hint" style="grid-column:1/-1;">No matching heroes.</div>`;
+  }
+
+  function updateApplySummary() {
+    const camp = CAMPAIGNS.find(c => c.id === draft.campaignId) || CAMPAIGNS[0];
+    const vCfg = camp.villains[draft.villainIdx] || camp.villains[0];
+    document.getElementById('applySummaryTitle').textContent = vCfg.name;
+    document.getElementById('applySummarySub').textContent =
+      `${draft.heroIds.length || 1} hero(es) · ${draft.encounterSets.size} sets · ${draft.difficulty}`;
+  }
+
+  function goView(v) {
+    activeView = v;
+    if (v === 'setup') renderSetupStatic();
+    render();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    vibe(8);
+  }
+
+  /* ================= ACTIONS & EVENTS ================= */
+  function getObj(scope, idx) {
+    if (scope === 'v') return state.villains[idx];
+    if (scope === 'ms') return state.mainScheme;
+    if (scope === 'ss') return state.sideSchemes[idx];
+    return state.heroes[idx];
+  }
+  function addPhaseThreat() {
+    const tot = getTotals();
+    const inc = (state.mainScheme.baseAdd * state.playerCount) + tot.accel + tot.accelTokens;
+    mutate(() => { state.mainScheme.threat += inc; }, false, 18);
+    toast(`+${inc} threat added to Main Scheme`);
+  }
+  function nextRound() {
+    mutate(() => {
+      state.round++;
+      if (state.heroes.length) state.firstPlayerIdx = (state.firstPlayerIdx + 1) % state.heroes.length;
+      state.heroes.forEach(h => { h.exhausted = false; h.modThw = 0; h.modAtk = 0; h.modDef = 0; h.modRec = 0; });
+      state.villains.forEach(v => { v.modSch = 0; v.modAtk = 0; });
+    }, false, 20);
+    toast(`Round ${state.round} · Heroes readied · 1P rotated`);
+  }
+
+  function openSideSchemeSheet() {
+    document.getElementById('customSSThreat').value = 3 * state.playerCount;
+    document.getElementById('customSSName').value = '';
+    document.getElementById('ssPresetGrid').innerHTML = SIDE_SCHEME_PRESETS.map((p, i) =>
+      `<button class="pick-card" data-spawn-preset="${i}">
+        <strong>${esc(p.name)}</strong>
+        <span>${esc(p.src)} · ${p.threatPerP * state.playerCount} th</span>
+      </button>`).join('');
+    const mods = state.encounterSets || [];
+    const mw = document.getElementById('ssModSpawnWrap');
+    if (mods.length) {
+      mw.style.display = 'flex';
+      document.getElementById('ssModSpawnBtns').innerHTML = mods.map(m =>
+        `<button class="sm" data-spawn-mod="${esc(m)}">+ ${esc(m)}</button>`).join('');
+    } else mw.style.display = 'none';
+    document.getElementById('ssSheet').classList.add('open');
+  }
+
+  document.addEventListener('click', (e) => {
+    const closeBtn = e.target.closest('[data-close]');
+    if (closeBtn) {
+      document.getElementById(closeBtn.dataset.close).classList.remove('open');
+      return;
+    }
+    const navBtn = e.target.closest('[data-view]');
+    if (navBtn) { goView(navBtn.dataset.view); return; }
+
+    const hFocus = e.target.closest('[data-hfocus]');
+    if (hFocus) {
+      heroFocus = hFocus.dataset.hfocus === 'all' ? 'all' : Number(hFocus.dataset.hfocus);
+      vibe(8); render(); return;
+    }
+    const sTab = e.target.closest('[data-stab]');
+    if (sTab) { activeSetupTab = sTab.dataset.stab; renderSetupStatic(); return; }
+
+    const dP = e.target.closest('[data-dplayers]');
+    if (dP) { draft.playerCount = Number(dP.dataset.dplayers); renderSetupStatic(); return; }
+    const dCamp = e.target.closest('[data-dcamp]');
+    if (dCamp) {
+      draft.campaignId = dCamp.dataset.dcamp; draft.villainIdx = 0;
+      const nc = CAMPAIGNS.find(c => c.id === draft.campaignId);
+      draft.encounterSets = new Set([draft.difficulty.includes('III') ? 'Standard III' : 'Standard', ...(nc.villains[0].mods || [])]);
+      renderSetupStatic(); return;
+    }
+    const dV = e.target.closest('[data-dvillain]');
+    if (dV) {
+      draft.villainIdx = Number(dV.dataset.dvillain);
+      const nc = CAMPAIGNS.find(c => c.id === draft.campaignId);
+      draft.encounterSets = new Set([draft.difficulty.includes('III') ? 'Standard III' : 'Standard', ...(nc.villains[draft.villainIdx].mods || [])]);
+      renderSetupStatic(); return;
+    }
+    const dMod = e.target.closest('[data-dmod]');
+    if (dMod) {
+      const m = dMod.dataset.dmod;
+      draft.encounterSets.has(m) ? draft.encounterSets.delete(m) : draft.encounterSets.add(m);
+      renderSetupModGrid(); updateApplySummary(); vibe(8); return;
+    }
+    const dHero = e.target.closest('[data-dhero]');
+    if (dHero) {
+      const id = dHero.dataset.dhero;
+      const idx = draft.heroIds.indexOf(id);
+      if (idx >= 0) draft.heroIds.splice(idx, 1);
+      else if (draft.heroIds.length < 4) draft.heroIds.push(id);
+      else toast('Maximum 4 heroes per game.');
+      renderSetupHeroGrid(); updateApplySummary(); vibe(8); return;
+    }
+
+    const pBtn = e.target.closest('[data-pcount]');
+    if (pBtn) {
+      const np = Number(pBtn.dataset.pcount);
+      mutate(() => { state.playerCount = np; });
+      toast(`Scaled for ${np}P`); return;
+    }
+
+    if (e.target.closest('[data-open-ss]')) { openSideSchemeSheet(); return; }
+    if (e.target.closest('[data-add-blank-ss]')) {
+      mutate(() => state.sideSchemes.push({
+        id: uid(), name: 'New Side Scheme', src: '', type: 'encounter',
+        threat: 3 * state.playerCount, accelTokens: 0,
+        icons: { accel: 0, crisis: 0, hazard: 0, amplify: 0 }, keywords: [], note: ''
+      }));
+      toast('Blank side scheme added'); return;
+    }
+    if (e.target.closest('[data-nav-add-v]')) {
+      mutate(() => state.villains.push(makeVillain({ name: 'Extra Villain / Minion', stage: 'I', sch: 1, atk: 2, hpPerP: 10 }, state.playerCount)));
+      return;
+    }
+    if (e.target.closest('[data-ready-all]')) {
+      mutate(() => state.heroes.forEach(h => { h.exhausted = false; }));
+      toast('All heroes readied'); return;
+    }
+    if (e.target.closest('[data-clear-mods]')) {
+      mutate(() => {
+        state.heroes.forEach(h => { h.modThw = 0; h.modAtk = 0; h.modDef = 0; h.modRec = 0; });
+        state.villains.forEach(v => { v.modSch = 0; v.modAtk = 0; });
+      });
+      toast('Cleared temporary modifiers'); return;
+    }
+
+    const spPreset = e.target.closest('[data-spawn-preset]');
+    if (spPreset) {
+      const p = SIDE_SCHEME_PRESETS[Number(spPreset.dataset.spawnPreset)];
+      mutate(() => state.sideSchemes.push({
+        id: uid(), name: p.name, src: p.src, type: p.type,
+        threat: p.threatPerP * state.playerCount, accelTokens: p.accel || 0,
+        icons: { ...p.icons }, keywords: [...p.keywords], note: ''
+      }));
+      document.getElementById('ssSheet').classList.remove('open');
+      if (activeView === 'villain') goView('schemes');
+      toast(`Added ${p.name}`); return;
+    }
+    const spMod = e.target.closest('[data-spawn-mod]');
+    if (spMod) {
+      const m = spMod.dataset.spawnMod;
+      mutate(() => state.sideSchemes.push({
+        id: uid(), name: `${m} Side Scheme`, src: m, type: 'encounter',
+        threat: 3 * state.playerCount, accelTokens: 0,
+        icons: { accel: 0, crisis: 0, hazard: 0, amplify: 0 }, keywords: [], note: ''
+      }));
+      document.getElementById('ssSheet').classList.remove('open');
+      toast(`Added ${m} scheme`); return;
+    }
+
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const act = btn.dataset.action;
+    const idx = Number(btn.dataset.idx);
+    const delta = Number(btn.dataset.delta);
+    const key = btn.dataset.key;
+    const scope = btn.dataset.scope;
+
+    if (act === 'vhp') mutate(() => { const v = state.villains[idx]; v.hp = Math.max(0, v.hp + delta); });
+    else if (act === 'vinf') mutate(() => { state.villains[idx].infinite = !state.villains[idx].infinite; });
+    else if (act === 'rmv') askConfirm('Remove Enemy', `Remove "${state.villains[idx].name}"?`, () => mutate(() => { state.villains.splice(idx, 1); }));
+    else if (act === 'vstat') mutate(() => {
+      const v = state.villains[idx];
+      const next = (v[key] || 0) + delta;
+      v[key] = key.startsWith('mod') ? next : Math.max(0, next);
+    });
+    else if (act === 'msth') mutate(() => { state.mainScheme.threat = Math.max(0, state.mainScheme.threat + delta); });
+    else if (act === 'phaseThreat') addPhaseThreat();
+    else if (act === 'ssth') mutate(() => { state.sideSchemes[idx].threat = Math.max(0, state.sideSchemes[idx].threat + delta); });
+    else if (act === 'sstype') mutate(() => { const s = state.sideSchemes[idx]; s.type = s.type === 'player' ? 'encounter' : 'player'; });
+    else if (act === 'ssrm') mutate(() => { state.sideSchemes.splice(idx, 1); });
+    else if (act === 'ssdef') mutate(() => {
+      const s = state.sideSchemes.splice(idx, 1)[0];
+      if ((s.keywords || []).some(k => /victory/i.test(k)) || s.type === 'player') {
+        state.victoryDisplay.push(s.name);
+        toast(`Cleared → Victory Display: ${s.name}`);
+      } else toast(`Cleared: ${s.name}`);
+    });
+    else if (act === 'sicon') mutate(() => {
+      const sc = getObj(scope, idx);
+      sc.icons = sc.icons || { accel: 0, crisis: 0, hazard: 0, amplify: 0 };
+      if (key === 'accelTokens') sc.accelTokens = Math.max(0, (sc.accelTokens || 0) + delta);
+      else sc.icons[key] = Math.max(0, (sc.icons[key] || 0) + delta);
+    });
+    else if (act === 'status') mutate(() => {
+      const obj = getObj(scope, idx);
+      obj.statuses = obj.statuses || {};
+      const cur = obj.statuses[key] || 0;
+      if (delta < 0) obj.statuses[key] = Math.max(0, cur - 1);
+      else obj.statuses[key] = cur >= 3 ? 0 : cur + 1;
+    });
+    else if (act === 'addkw') {
+      const card = btn.closest('.card');
+      const sel = card?.querySelector(`[data-kw-select="${scope}-${idx}"]`);
+      const inp = card?.querySelector(`[data-kw-input="${scope}-${idx}"]`);
+      const val = ((inp?.value || '').trim() || (sel?.value || '')).trim();
+      if (!val) return;
+      mutate(() => {
+        const obj = getObj(scope, idx);
+        obj.keywords = obj.keywords || [];
+        if (!obj.keywords.includes(val)) obj.keywords.push(val);
+      });
+    }
+    else if (act === 'rmkw') mutate(() => { getObj(scope, idx).keywords.splice(Number(btn.dataset.ki), 1); });
+    else if (act === 'hhp') mutate(() => { state.heroes[idx].hp = Math.max(0, Math.min(99, state.heroes[idx].hp + delta)); });
+    else if (act === 'hstat') mutate(() => {
+      const h = state.heroes[idx];
+      const next = (h[key] || 0) + delta;
+      h[key] = key.startsWith('mod') ? next : Math.max(0, next);
+    });
+    else if (act === 'form') mutate(() => { const h = state.heroes[idx]; h.form = h.form === 'hero' ? 'alter-ego' : 'hero'; });
+    else if (act === 'exh') mutate(() => { state.heroes[idx].exhausted = !state.heroes[idx].exhausted; });
+    else if (act === 'fp') mutate(() => { state.firstPlayerIdx = idx; });
+  });
+
+  document.addEventListener('change', (e) => {
+    const f = e.target.dataset.field;
+    if (!f) {
+      if (e.target.dataset.kwSelect && e.target.value) {
+        const [scope, idxStr] = e.target.dataset.kwSelect.split('-');
+        const val = e.target.value;
+        mutate(() => {
+          const obj = getObj(scope, Number(idxStr));
+          obj.keywords = obj.keywords || [];
+          if (!obj.keywords.includes(val)) obj.keywords.push(val);
+        });
+      }
+      return;
+    }
+    const idx = Number(e.target.dataset.idx);
+    const val = e.target.value;
+    const num = Number(val) || 0;
+    mutate(() => {
+      if (f === 'v-name') state.villains[idx].name = val;
+      else if (f === 'v-stage') state.villains[idx].stage = val;
+      else if (f === 'v-hp') state.villains[idx].hp = num;
+      else if (f === 'v-hpMax') state.villains[idx].hpMax = num;
+      else if (f === 'v-note') state.villains[idx].note = val;
+      else if (f === 'ms-name') state.mainScheme.name = val;
+      else if (f === 'ms-stage') state.mainScheme.stage = val;
+      else if (f === 'ms-threat') state.mainScheme.threat = num;
+      else if (f === 'ms-target') state.mainScheme.target = num;
+      else if (f === 'ms-baseAdd') state.mainScheme.baseAdd = Math.max(0, num);
+      else if (f === 'ms-note') state.mainScheme.note = val;
+      else if (f === 'ss-name') state.sideSchemes[idx].name = val;
+      else if (f === 'ss-threat') state.sideSchemes[idx].threat = num;
+      else if (f === 'ss-note') state.sideSchemes[idx].note = val;
+      else if (f === 'h-hp') state.heroes[idx].hp = num;
+      else if (f === 'h-hpMax') state.heroes[idx].hpMax = num;
+      else if (f === 'h-aspect') state.heroes[idx].aspect = val;
+      else if (f === 'h-clabel') state.heroes[idx].counterLabel = val;
+      else if (f === 'h-note') state.heroes[idx].note = val;
+    }, false, 0);
+  });
+
+  /* ================= STATIC CONTROLS ================= */
+  document.getElementById('btnUndo').onclick = () => {
+    if (!historyStack.length) return;
+    state = JSON.parse(historyStack.pop());
+    save(); render(); vibe(10); toast('Undid last change');
+  };
+  document.getElementById('btnQuickNext').onclick = nextRound;
+  document.getElementById('btnHdrRound').onclick = nextRound;
+  document.getElementById('btnMoreNextRound').onclick = nextRound;
+  document.getElementById('btnMoreRoundInc').onclick = () => mutate(() => { state.round++; });
+  document.getElementById('btnMoreRoundDec').onclick = () => mutate(() => { state.round = Math.max(1, state.round - 1); });
+  document.getElementById('btnAddVillain').onclick = () => mutate(() => {
+    state.villains.push(makeVillain({ name: 'Extra Villain / Minion', stage: 'I', sch: 1, atk: 2, hpPerP: 10 }, state.playerCount));
+  });
+  document.getElementById('btnClearVictory').onclick = () => mutate(() => { state.victoryDisplay = []; });
+  document.getElementById('btnGoPickHeroes').onclick = () => { activeSetupTab = 'heroes'; goView('setup'); };
+
+  document.getElementById('btnSpawnCustomSS').onclick = () => {
+    const name = document.getElementById('customSSName').value.trim() || 'Side Scheme';
+    const type = document.getElementById('customSSType').value;
+    const threat = Number(document.getElementById('customSSThreat').value) || 0;
+    mutate(() => state.sideSchemes.push({
+      id: uid(), name, src: type === 'player' ? 'Player' : 'Custom', type, threat,
+      accelTokens: 0, icons: { accel: 0, crisis: 0, hazard: 0, amplify: 0 }, keywords: [], note: ''
+    }));
+    document.getElementById('ssSheet').classList.remove('open');
+    toast(`Added ${name}`);
+  };
+
+  // Setup live search inputs (keeps keyboard open on mobile!)
+  document.getElementById('modSearchInp').addEventListener('input', (e) => {
+    draft.modFilter = e.target.value; renderSetupModGrid();
+  });
+  document.getElementById('heroSearchInp').addEventListener('input', (e) => {
+    draft.heroFilter = e.target.value; renderSetupHeroGrid();
+  });
+  document.getElementById('setupDiffSel').addEventListener('change', (e) => {
+    draft.difficulty = e.target.value;
+    if (draft.difficulty.includes('III')) draft.encounterSets.add('Standard III');
+    else if (draft.difficulty.includes('II')) draft.encounterSets.add('Standard II');
+    else draft.encounterSets.add('Standard');
+    updateApplySummary();
+  });
+  document.getElementById('btnAddCustomMod').onclick = () => {
+    const inp = document.getElementById('modCustomInp');
+    const name = inp.value.trim();
+    if (!name) return;
+    state.customModulars = state.customModulars || [];
+    if (!state.customModulars.includes(name) && !MODULAR_SETS.includes(name)) state.customModulars.push(name);
+    draft.encounterSets.add(name);
+    inp.value = '';
+    save(); renderSetupModGrid(); updateApplySummary();
+  };
+  document.getElementById('btnClearHeroDraft').onclick = () => {
+    draft.heroIds = []; renderSetupHeroGrid(); updateApplySummary();
+  };
+  document.getElementById('btnRandomMatch').onclick = () => {
+    const camp = CAMPAIGNS[Math.floor(Math.random() * CAMPAIGNS.length)];
+    const vIdx = Math.floor(Math.random() * camp.villains.length);
+    const pool = [...HEROES].sort(() => Math.random() - 0.5).slice(0, draft.playerCount);
+    draft.campaignId = camp.id;
+    draft.villainIdx = vIdx;
+    draft.encounterSets = new Set(['Standard', ...(camp.villains[vIdx].mods || [])]);
+    draft.heroIds = pool.map(h => h.id);
+    renderSetupStatic();
+    toast(`Rolled: ${camp.villains[vIdx].name}`);
+  };
+  document.getElementById('btnApplySetup').onclick = () => {
+    const camp = CAMPAIGNS.find(c => c.id === draft.campaignId) || CAMPAIGNS[0];
+    const vCfg = camp.villains[draft.villainIdx] || camp.villains[0];
+    const chosen = draft.heroIds.length ? draft.heroIds.map(id => HEROES.find(h=>h.id===id)).filter(Boolean) : [HEROES[0]];
+    const pCount = chosen.length || draft.playerCount;
+    const vList = [makeVillain(vCfg, pCount)];
+    (vCfg.extraVillains || []).forEach(name => vList.push(makeVillain({ name, stage: vCfg.stage, sch: vCfg.sch, atk: vCfg.atk, hpPerP: vCfg.hpPerP }, pCount)));
+    mutate(() => {
+      state.playerCount = pCount; state.round = 1; state.firstPlayerIdx = 0;
+      state.campaignId = camp.id; state.campaignName = camp.name; state.difficulty = draft.difficulty;
+      state.encounterSets = [...draft.encounterSets];
+      state.villains = vList;
+      state.mainScheme = {
+        name: vCfg.mainScheme, stage: '1B', threat: 0, target: vCfg.targetPerP * pCount,
+        baseAdd: 1, accelTokens: 0, icons: { accel: 0, crisis: 0, hazard: 0, amplify: 0 },
+        keywords: [], note: '',
+      };
+      state.sideSchemes = []; state.heroes = chosen.map(makeHero); state.victoryDisplay = [];
+      heroFocus = 'all';
+    }, false, 22);
+    goView(window.innerWidth >= 1024 ? 'board' : 'villain');
+    toast(`Started: ${vCfg.name} (${pCount}P)`);
+  };
+
+  // Prefs toggles
+  document.getElementById('btnToggleHaptic').onclick = () => {
+    prefs.haptics = !prefs.haptics; savePrefs(); vibe(15); render();
+  };
+  document.getElementById('btnToggleCompact').onclick = () => {
+    prefs.compact = !prefs.compact; savePrefs(); render();
+  };
+  document.getElementById('btnToggleWake').onclick = () => {
+    prefs.wakeLock = !prefs.wakeLock; savePrefs(); syncWakeLock();
+  };
+
+  // Backup / Restore / Share
+  document.getElementById('btnOpenIO').onclick = () => {
+    document.getElementById('ioTextarea').value = JSON.stringify(state, null, 2);
+    document.getElementById('ioSheet').classList.add('open');
+  };
+  document.getElementById('btnCopyIO').onclick = () => {
+    const ta = document.getElementById('ioTextarea');
+    ta.select();
+    navigator.clipboard?.writeText(ta.value).then(() => toast('Copied JSON')).catch(() => toast('Selected — copy manually'));
+  };
+  document.getElementById('btnLoadIO').onclick = () => {
+    try {
+      const p = JSON.parse(document.getElementById('ioTextarea').value);
+      if (!p.heroes || !p.villains || !p.mainScheme) throw new Error('bad');
+      mutate(() => { state = p; initDraft(); });
+      document.getElementById('ioSheet').classList.remove('open');
+      toast('Game loaded!');
+    } catch { toast('Invalid JSON format'); }
+  };
+  document.getElementById('btnDownloadJson').onclick = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `mc-game-round-${state.round}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Exported JSON file');
+  };
+  document.getElementById('btnImportFile').onclick = () => document.getElementById('jsonFileInput').click();
+  document.getElementById('jsonFileInput').onchange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    file.text().then(txt => {
+      try {
+        const p = JSON.parse(txt);
+        if (!p.heroes || !p.villains || !p.mainScheme) throw new Error('bad');
+        mutate(() => { state = p; initDraft(); });
+        toast('Imported save file!');
+      } catch { toast('Could not read save file'); }
+      e.target.value = '';
+    });
+  };
+  document.getElementById('btnShareJson').onclick = async () => {
+    const text = JSON.stringify(state, null, 2);
+    if (navigator.share) {
+      try { await navigator.share({ title: `MC Tracker — ${state.villains[0]?.name || 'Game'}`, text }); return; }
+      catch {}
+    }
+    navigator.clipboard?.writeText(text).then(() => toast('Copied save to clipboard')).catch(() => toast('Use Copy / Paste JSON'));
+  };
+
+  document.getElementById('btnAskReset').onclick = () => {
+    askConfirm('Reset All Data', 'Reset back to the default Core Set (Rhino) 2P game?', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      historyStack = [];
+      state = createDefaultState();
+      initDraft(); save(); heroFocus = 'all'; render();
+      toast('Tracker reset');
+    });
+  };
+  document.getElementById('btnConfirmOk').onclick = () => {
+    document.getElementById('confirmSheet').classList.remove('open');
+    if (typeof confirmCb === 'function') confirmCb();
+    confirmCb = null;
+  };
+
+  document.querySelectorAll('.sheet-bg').forEach(bg => {
+    bg.addEventListener('click', (e) => { if (e.target === bg) bg.classList.remove('open'); });
+  });
+
+  /* ================= PWA INSTALL & SERVICE WORKER ================= */
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (isStandalone) {
+    document.getElementById('installHint').textContent = 'Running installed as an app ✓';
+  } else if (isIOS) {
+    document.getElementById('installHint').textContent = 'On Safari: tap Share → Add to Home Screen.';
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstall = e;
+    const btn = document.getElementById('btnInstallPwa');
+    btn.style.display = '';
+    document.getElementById('installHint').textContent = 'Tap Install to add MC Tracker to your Home Screen.';
+  });
+  document.getElementById('btnInstallPwa').onclick = async () => {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    await deferredInstall.userChoice;
+    deferredInstall = null;
+    document.getElementById('btnInstallPwa').style.display = 'none';
+  };
+
+  if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // Initial render
+  if (activeView === 'setup') renderSetupStatic();
+  syncWakeLock();
+  render();
+})();
+</script>
+</body>
+</html>
