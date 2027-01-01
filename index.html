@@ -10,6 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="MC Tracker" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ef4444'/%3E%3Cstop offset='1' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%230b0f18'/%3E%3Crect x='8' y='8' width='48' height='48' rx='12' fill='url(%23g)'/%3E%3Ctext x='32' y='40' font-family='sans-serif' font-weight='900' font-size='22' text-anchor='middle' fill='white'%3EMC%3C/text%3E%3C/svg%3E" />
 <title>MC Tracker — Marvel Champions Mobile</title>
 <style>
   :root {
@@ -45,6 +47,23 @@
     padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);
     background: radial-gradient(circle at top left, #15203a 0%, var(--bg) 52%);
   }
+  body.table-mode {
+    padding-bottom: 18px;
+    background: radial-gradient(circle at 18% -8%, #1c2a4d 0%, #070a12 60%);
+  }
+  body.table-mode .topbar,
+  body.table-mode .status-strip,
+  body.table-mode nav.bottom-nav,
+  body.table-mode #appRoot { display: none !important; }
+  body.table-mode #tableRoot { display: flex !important; }
+
+  body.popout-mode {
+    padding-bottom: 16px;
+  }
+  body.popout-mode nav.bottom-nav { display: none !important; }
+  body.popout-mode #btnRoundTap,
+  body.popout-mode #btnUndo,
+  body.popout-mode #btnNextRound { display: inline-flex; }
 
   button, input, select, textarea { font-family: inherit; color: inherit; }
   button {
@@ -67,11 +86,11 @@
   button.success { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.45); color: #6ee7b7; }
   button.warn { background: rgba(245,158,11,0.16); border-color: rgba(245,158,11,0.45); color: #fcd34d; }
   button.purple { background: rgba(139,92,246,0.16); border-color: rgba(139,92,246,0.45); color: #ddd6fe; }
+  button.cyan { background: rgba(6,182,212,0.16); border-color: rgba(6,182,212,0.5); color: #a5f3fc; }
   button.sm { padding: 6px 10px; font-size: 12.5px; min-height: 32px; border-radius: 8px; }
   button.xs { padding: 4px 8px; font-size: 11.5px; min-height: 28px; border-radius: 7px; }
   button.block { width: 100%; }
 
-  /* 16px prevents iOS Safari auto-zoom on focus */
   input[type="text"], input[type="number"], input[type="search"], select, textarea {
     background: var(--well);
     border: 1px solid var(--border);
@@ -123,12 +142,17 @@
     background: #172033; border: 1px solid var(--border);
     font-size: 12px; font-weight: 800; color: #fde68a;
   }
+  .live-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 99px;
+    background: #10b981; box-shadow: 0 0 8px rgba(16,185,129,0.7);
+    margin-right: 4px; vertical-align: middle;
+  }
 
   /* Alert Strip */
   .status-strip {
     display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
     padding: 8px 12px 0;
-    max-width: 1400px; margin: 0 auto;
+    max-width: 1600px; margin: 0 auto;
   }
   .chip {
     font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
@@ -142,13 +166,17 @@
   .chip.hazard { border-color: rgba(236,72,153,0.7); background: rgba(236,72,153,0.18); color: #fbcfe8; }
   .chip.amp { border-color: rgba(6,182,212,0.7); background: rgba(6,182,212,0.18); color: #cffafe; }
   .chip.ver { border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.14); color: #6ee7b7; }
-  .chip.edit { border-color: rgba(148,163,184,0.45); background: rgba(148,163,184,0.12); color: #cbd5e1; }
+  .chip.snap { border-color: rgba(245,158,11,0.65); background: rgba(245,158,11,0.22); color: #fde68a; }
 
   /* Layout Views */
-  main { max-width: 1400px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 14px; }
+  main { max-width: 1600px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 14px; }
   .view-pane { display: none; flex-direction: column; gap: 12px; }
   .view-pane.active { display: flex; }
 
+  .board-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px;
+  }
   .board-layout { display: grid; grid-template-columns: 1fr; gap: 14px; }
   @media (min-width: 1024px) {
     .board-layout { grid-template-columns: 1.05fr 1fr; align-items: start; }
@@ -158,6 +186,113 @@
   @media (min-width: 680px) {
     .grid-auto.heroes-wrap { grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); }
     .grid-auto.schemes-wrap { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  }
+
+  /* Freeform Draggable & Resizable Windows Canvas */
+  .free-canvas {
+    position: relative;
+    width: 100%;
+    min-height: calc(100vh - 235px);
+    overflow: auto;
+    border: 1px dashed #324465;
+    border-radius: 14px;
+    background-color: rgba(10, 14, 23, 0.58);
+  }
+  .free-canvas.snap-on {
+    background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .free-inner {
+    position: relative;
+    min-width: 100%;
+    min-height: calc(100vh - 240px);
+  }
+  .fw-win {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    border-radius: 13px;
+    background: var(--panel);
+    border: 1px solid #334566;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.48);
+    overflow: hidden;
+    min-width: 255px;
+    max-width: 960px;
+  }
+  .fw-win.dragging {
+    opacity: 0.94;
+    border-color: var(--accent);
+    box-shadow: 0 18px 42px rgba(0,0,0,0.68);
+  }
+  .fw-win.fw-collapsed .fw-body,
+  .fw-win.fw-collapsed .fw-resize { display: none; }
+  .fw-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    background: #1a2438;
+    border-bottom: 1px solid var(--border);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    min-height: 32px;
+  }
+  .fw-bar:active { cursor: grabbing; }
+  .fw-bar-left {
+    display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;
+    pointer-events: none;
+  }
+  .fw-grip { color: #64748b; font-size: 14px; letter-spacing: -1px; flex-shrink: 0; }
+  .fw-badge {
+    font-size: 9.5px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase;
+    padding: 2px 5px; border-radius: 4px; background: #26344f; color: #dbeafe; flex-shrink: 0;
+  }
+  .fw-badge.villain { background: rgba(239,68,68,0.25); color: #fecaca; }
+  .fw-badge.main-scheme { background: rgba(245,158,11,0.25); color: #fde68a; }
+  .fw-badge.side-scheme { background: rgba(220,38,38,0.25); color: #fecaca; }
+  .fw-badge.player-ss { background: rgba(6,182,212,0.25); color: #a5f3fc; }
+  .fw-badge.hero { background: rgba(59,130,246,0.25); color: #bfdbfe; }
+  .fw-title {
+    font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .fw-btns { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .fw-btns button {
+    min-height: 24px; min-width: 24px; padding: 1px 5px; font-size: 11.5px; border-radius: 6px;
+    background: #101725; border-color: #2f405f;
+  }
+  .fw-btns button.on { background: rgba(6,182,212,0.24); border-color: #06b6d4; color: #a5f3fc; }
+  .fw-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .fw-body > .card {
+    border: none;
+    border-radius: 0;
+    padding-bottom: 20px;
+    min-height: 100%;
+  }
+  .fw-win.fw-rot180 .fw-body { transform: rotate(180deg); }
+  .fw-resize {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 24px;
+    height: 24px;
+    cursor: nwse-resize;
+    touch-action: none;
+    user-select: none;
+    display: grid;
+    place-items: end;
+    padding: 0 3px 2px 0;
+    color: #93c5fd;
+    font-size: 12px;
+    line-height: 1;
+    z-index: 4;
+    background: linear-gradient(135deg, transparent 48%, rgba(59,130,246,0.34) 100%);
   }
 
   .section-head {
@@ -222,19 +357,19 @@
     gap: 6px;
   }
   .meter-btns { display: flex; gap: 5px; }
-  .meter-btns button { min-width: 42px; padding: 8px 6px; font-size: 14px; }
+  .meter-btns button { min-width: 40px; padding: 8px 5px; font-size: 13.5px; }
   .meter-val {
     display: flex; align-items: baseline; justify-content: center; gap: 3px;
     font-variant-numeric: tabular-nums;
   }
   .meter-val input.big-num {
-    width: 60px; font-size: 24px; font-weight: 900; padding: 2px;
+    width: 56px; font-size: 24px; font-weight: 900; padding: 2px;
     background: transparent; border: 1px solid transparent; text-align: center;
   }
   .meter-val input.big-num:focus { background: #141d2e; border-color: var(--accent); }
   .meter-val .slash { color: var(--muted); font-size: 16px; font-weight: 700; }
   .meter-val input.max-num {
-    width: 48px; font-size: 16px; font-weight: 700; color: var(--muted);
+    width: 46px; font-size: 16px; font-weight: 700; color: var(--muted);
     background: transparent; border: 1px solid transparent; padding: 2px; text-align: center;
   }
   .meter-val input.max-num:focus { background: #141d2e; border-color: var(--accent); color: var(--text); }
@@ -249,7 +384,7 @@
   }
   .stage-pill.active { background: rgba(245,158,11,0.22); border-color: #f59e0b; color: #fde68a; }
 
-  /* Scheme Icon Tiles — FIXED: full readable labels, never truncated */
+  /* Scheme Icon Tiles */
   .icons-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
@@ -266,15 +401,9 @@
     padding: 5px 7px;
     min-width: 0;
   }
-  .icon-tile .ilbl {
-    font-size: 11.5px; font-weight: 700;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
+  .icon-tile .ilbl { font-size: 11.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
   .icon-tile .ictrl { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
-  .icon-tile .ictrl button {
-    min-width: 26px; min-height: 26px; padding: 2px 6px; font-size: 13px; border-radius: 6px;
-  }
+  .icon-tile .ictrl button { min-width: 26px; min-height: 26px; padding: 2px 6px; font-size: 13px; border-radius: 6px; }
   .icon-tile .ictrl strong { min-width: 14px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
   .icon-tile.active.accel { border-color: #f59e0b; background: rgba(245,158,11,0.16); color: #fde68a; }
   .icon-tile.active.crisis { border-color: #ef4444; background: rgba(239,68,68,0.20); color: #fecaca; }
@@ -284,25 +413,25 @@
   /* Stats */
   .stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
     gap: 6px;
   }
   .stat-pill {
     background: var(--panel-2);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 6px 4px;
+    padding: 6px 3px;
     display: flex; flex-direction: column; align-items: center; gap: 3px;
   }
   .stat-pill.hi { border-color: #eab308; background: rgba(234,179,8,0.12); }
   .stat-pill .lbl { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 0.6px; }
-  .stat-pill .ctrl { display: flex; align-items: center; gap: 3px; }
-  .stat-pill .ctrl button { min-width: 24px; min-height: 24px; padding: 1px 5px; font-size: 12px; border-radius: 6px; }
-  .stat-pill .num { font-size: 16px; font-weight: 900; min-width: 18px; text-align: center; }
-  .stat-pill .mod { font-size: 11px; font-weight: 800; color: #38bdf8; min-width: 22px; text-align: center; }
+  .stat-pill .ctrl { display: flex; align-items: center; gap: 2px; }
+  .stat-pill .ctrl button { min-width: 22px; min-height: 24px; padding: 1px 4px; font-size: 12px; border-radius: 6px; }
+  .stat-pill .num { font-size: 16px; font-weight: 900; min-width: 17px; text-align: center; }
+  .stat-pill .mod { font-size: 11px; font-weight: 800; color: #38bdf8; min-width: 20px; text-align: center; }
   .stat-pill .mod.neg { color: #f87171; }
 
-  /* Status Pills (with dedicated touch minus button) */
+  /* Status Pills */
   .status-row { display: flex; flex-wrap: wrap; gap: 6px; }
   .status-wrap { display: inline-flex; align-items: stretch; }
   .status-btn {
@@ -336,10 +465,7 @@
   .compact .kw-adder, .compact .note-wrap { display: none; }
 
   /* Hero Switcher Chips */
-  .hero-strip {
-    display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px;
-    scrollbar-width: none;
-  }
+  .hero-strip { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
   .hero-strip::-webkit-scrollbar { display: none; }
   .h-chip {
     flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
@@ -354,7 +480,7 @@
   .dot.protection { background: #22c55e; }
   .dot.pool { background: #ec4899; }
 
-  /* More / Settings Panels */
+  /* Panels & Preferences */
   .panel {
     background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 13px; display: flex; flex-direction: column; gap: 10px;
@@ -375,6 +501,7 @@
   }
   .toggle-pill.on { background: rgba(16,185,129,0.22); border-color: #10b981; color: #6ee7b7; }
   .two-col { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .seg {
     display: grid; grid-template-columns: repeat(4, 1fr);
     background: var(--well); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 3px;
@@ -400,6 +527,95 @@
   .mini-tag.warn { background: rgba(245,158,11,0.2); color: #fde68a; }
   .mini-tag.red { background: rgba(239,68,68,0.2); color: #fecaca; }
   .mini-tag.cyan { background: rgba(6,182,212,0.2); color: #a5f3fc; }
+  .mini-tag.purple { background: rgba(139,92,246,0.22); color: #ddd6fe; }
+
+  /* ==================== TABLE / CAST VIEW ==================== */
+  #tableRoot {
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 100vh;
+    padding: calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+    max-width: 1920px;
+    margin: 0 auto;
+  }
+  .tv-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    background: rgba(20,27,40,0.92); border: 1px solid #2e4063; border-radius: 16px;
+    padding: 12px 18px;
+  }
+  .tv-title { font-size: clamp(20px, 2.8vw, 32px); font-weight: 900; letter-spacing: -0.3px; margin: 0; }
+  .tv-sub { font-size: clamp(13px, 1.3vw, 16px); color: #94a3b8; margin-top: 2px; }
+  .tv-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tv-pill {
+    font-size: clamp(12px, 1.2vw, 15px); font-weight: 800; padding: 6px 12px; border-radius: 999px;
+    background: #1c2840; border: 1px solid #354970; color: #f8fafc;
+  }
+  .tv-pill.round { background: rgba(245,158,11,0.22); border-color: #f59e0b; color: #fde68a; }
+  .tv-pill.crisis { background: rgba(239,68,68,0.28); border-color: #ef4444; color: #fecaca; }
+  .tv-pill.hazard { background: rgba(236,72,153,0.24); border-color: #ec4899; color: #fbcfe8; }
+  .tv-pill.amp { background: rgba(6,182,212,0.24); border-color: #06b6d4; color: #cffafe; }
+  .tv-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .tv-top-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .tv-card {
+    background: rgba(19,26,40,0.94); border: 1px solid #2b3b5a; border-radius: 18px;
+    padding: 16px 18px; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+  }
+  .tv-card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px;
+    background: var(--tv-accent, #3b82f6);
+  }
+  .tv-card.villain { --tv-accent: #ef4444; }
+  .tv-card.main-scheme { --tv-accent: #f59e0b; }
+  .tv-card.side-scheme { --tv-accent: #dc2626; }
+  .tv-card.side-scheme.player-ss { --tv-accent: #06b6d4; }
+  .tv-card.hero.aggression { --tv-accent: #ef4444; }
+  .tv-card.hero.justice { --tv-accent: #eab308; }
+  .tv-card.hero.leadership { --tv-accent: #06b6d4; }
+  .tv-card.hero.protection { --tv-accent: #22c55e; }
+  .tv-card.hero.pool { --tv-accent: #ec4899; }
+  .tv-card.hero.basic { --tv-accent: #94a3b8; }
+  .tv-card.hero.alter-ego { border-style: dashed; background: rgba(16,21,33,0.94); }
+
+  .tv-kicker { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .tv-name { font-size: clamp(18px, 2vw, 25px); font-weight: 900; line-height: 1.15; }
+  .tv-big-num { font-size: clamp(34px, 4.5vw, 56px); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  .tv-big-num .sub { font-size: 0.48em; color: var(--muted); font-weight: 700; margin-left: 4px; }
+  .tv-bar { height: 10px; background: #1e293b; border-radius: 99px; overflow: hidden; }
+  .tv-bar > div { height: 100%; border-radius: 99px; }
+  .tv-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tv-stat {
+    background: #0d1320; border: 1px solid #26344f; border-radius: 10px;
+    padding: 5px 10px; font-size: clamp(13px, 1.3vw, 16px); font-weight: 800;
+  }
+  .tv-stat span { color: var(--muted); font-size: 0.78em; margin-right: 4px; }
+  .tv-section-lbl {
+    font-size: 12px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: #94a3b8;
+    margin: 2px 0 -4px;
+  }
+  .tv-sides-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
+  }
+  .tv-heroes-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 14px;
+  }
+  .tv-status-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tv-st {
+    font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 8px;
+    border: 1px solid transparent;
+  }
+  .tv-st.tough { background: rgba(234,179,8,0.22); border-color: #eab308; color: #fef08a; }
+  .tv-st.stunned { background: rgba(16,185,129,0.22); border-color: #10b981; color: #a7f3d0; }
+  .tv-st.confused { background: rgba(139,92,246,0.24); border-color: #8b5cf6; color: #ddd6fe; }
+  .tv-st.weakened { background: rgba(56,189,248,0.2); border-color: #38bdf8; color: #bae6fd; }
+  .tv-st.empowered { background: rgba(249,115,22,0.22); border-color: #f97316; color: #fed7aa; }
 
   /* Bottom Navigation */
   nav.bottom-nav {
@@ -466,6 +682,7 @@
     padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
     opacity: 0; pointer-events: none; transition: opacity 0.2s; max-width: 92vw; text-align: center;
   }
+  body.table-mode .toast { bottom: 20px; }
   .toast.show { opacity: 1; }
   .muted { color: var(--muted); font-size: 12.5px; }
   .footer-note { text-align: center; font-size: 11px; color: var(--muted); padding: 8px 4px 2px; line-height: 1.5; }
@@ -473,6 +690,7 @@
   .sync-bar {
     font-size: 12px; color: #bfdbfe; background: rgba(59,130,246,0.12);
     border: 1px solid rgba(59,130,246,0.35); border-radius: 9px; padding: 8px 10px;
+    line-height: 1.45;
   }
 </style>
 </head>
@@ -487,6 +705,7 @@
     </div>
   </div>
   <div class="top-actions">
+    <button class="sm cyan" id="btnTopCast" title="Table View & Cast">📺</button>
     <button class="round-btn" id="btnRoundTap" title="Advance round">R<span id="roundNum">1</span></button>
     <button class="sm" id="btnUndo" title="Undo">↩</button>
     <button class="sm success" id="btnNextRound" title="Next Round">↻</button>
@@ -495,26 +714,37 @@
 
 <div class="status-strip" id="statusStrip"></div>
 
+<!-- READ-ONLY HIGH-CONTRAST TABLE / CAST VIEW -->
+<div id="tableRoot"></div>
+
 <main id="appRoot">
-  <!-- BOARD TAB (all sections together) -->
+  <!-- BOARD TAB -->
   <section class="view-pane" data-pane="board">
-    <div class="board-layout">
+    <div class="board-toolbar">
+      <div class="btn-row">
+        <button class="sm" id="btnToggleFree">⊞ Free Windows</button>
+        <button class="sm" id="btnSnapToggle" style="display:none;">⌗ Snap: ON</button>
+        <button class="sm" id="btnAutoArrange" style="display:none;">↻ Auto-Arrange</button>
+      </div>
+      <div class="btn-row">
+        <button class="sm" data-open="addVillain">+ Villain</button>
+        <button class="sm" data-open="pickMain">+ Main</button>
+        <button class="sm primary" data-open="pickSide">+ Side</button>
+        <button class="sm warn" data-act="phaseThreat">+ Threat</button>
+        <button class="sm cyan" data-open="castModal">📺 Cast / Table</button>
+      </div>
+    </div>
+
+    <!-- Standard Responsive Board Grid -->
+    <div class="board-layout" id="boardGridView">
       <div class="stack">
         <div class="section-head">
           <h2>Villain &amp; Main Scheme</h2>
-          <div class="btn-row">
-            <button class="sm" data-open="addVillain">+ Villain</button>
-            <button class="sm" data-open="pickMain">+ Main Scheme</button>
-            <button class="sm warn" data-act="phaseThreat">+ Threat</button>
-          </div>
         </div>
         <div class="stack" id="boardEncounter"></div>
 
         <div class="section-head">
           <h2>Side Schemes <span id="boardSideCount"></span></h2>
-          <div class="btn-row">
-            <button class="sm primary" data-open="pickSide">+ Add Side Scheme</button>
-          </div>
         </div>
         <div class="grid-auto schemes-wrap" id="boardSides"></div>
       </div>
@@ -528,6 +758,13 @@
           </div>
         </div>
         <div class="grid-auto heroes-wrap" id="boardHeroes"></div>
+      </div>
+    </div>
+
+    <!-- Freeform Draggable / Resizable Windows Canvas -->
+    <div id="freeCanvasWrap" style="display:none;">
+      <div class="free-canvas snap-on" id="freeCanvas">
+        <div class="free-inner" id="freeInner"></div>
       </div>
     </div>
   </section>
@@ -632,6 +869,20 @@
     </div>
 
     <div class="panel">
+      <h3>Table Display, Cast &amp; Free Windows</h3>
+      <div class="muted">Show a high-contrast read-only scoreboard on a TV/tablet, drag cards anywhere on Board, or pop panels out to separate windows.</div>
+      <div class="two-col">
+        <button class="sm cyan" data-open="castModal">📺 Cast / Table View</button>
+        <button class="sm primary" id="btnMoreFree">⊞ Open Free Windows</button>
+      </div>
+      <div class="three-col">
+        <button class="xs" data-popout="villain">↗ Villain</button>
+        <button class="xs" data-popout="schemes">↗ Schemes</button>
+        <button class="xs" data-popout="heroes">↗ Heroes</button>
+      </div>
+    </div>
+
+    <div class="panel">
       <h3>Scheme Catalog (Offline + Live Sync)</h3>
       <div class="muted" id="catalogSummary">Bundled starter catalog loaded.</div>
       <div class="sync-bar" id="syncStatus" style="display:none;"></div>
@@ -677,6 +928,14 @@
     <div class="panel">
       <h3>Mobile Preferences</h3>
       <div class="pref-row">
+        <div><strong>Freeform Windows (Board)</strong><small>Drag, resize, collapse &amp; flip cards 180°</small></div>
+        <button class="toggle-pill" id="togFree">OFF</button>
+      </div>
+      <div class="pref-row">
+        <div><strong>Snap Windows to Grid</strong><small>20px alignment grid in Free Windows mode</small></div>
+        <button class="toggle-pill on" id="togSnap">ON</button>
+      </div>
+      <div class="pref-row">
         <div><strong>Keep Screen Awake</strong><small>Prevents dimming during play</small></div>
         <button class="toggle-pill" id="togWake">OFF</button>
       </div>
@@ -710,8 +969,8 @@
     <button class="danger block" id="btnAskReset">Reset All Data</button>
 
     <div class="footer-note">
-      MC Tracker Mobile · 19 Release Boxes/Packs · 71 Heroes (through Nov 2026)<br/>
-      Bundled verified schemes + live MarvelCDB / GitHub sync. Unsynced card numbers start as editable defaults.
+      MC Tracker Mobile v2.1 · 19 Release Boxes/Packs · 71 Heroes<br/>
+      Freeform Windows · Cast/Table Companion View · Bundled verified schemes + live MarvelCDB / GitHub sync.
     </div>
   </section>
 </main>
@@ -726,7 +985,7 @@
   <button class="nav-btn" data-nav="more"><span class="ico">☰</span><span>More</span></button>
 </nav>
 
-<!-- Scheme Picker Sheet (Side & Main Schemes) -->
+<!-- Scheme Picker Sheet -->
 <div class="modal-bg" id="schemeModal">
   <div class="sheet">
     <div class="sheet-head">
@@ -734,7 +993,6 @@
       <button class="sm" data-close="schemeModal">Close</button>
     </div>
     <div class="sheet-body">
-      <!-- Quick Custom Spawn -->
       <div class="panel" style="padding:10px;gap:7px;">
         <div class="btn-row">
           <input type="text" id="csName" placeholder="Custom scheme name…" style="flex:1 1 160px;" />
@@ -752,7 +1010,6 @@
         </div>
       </div>
 
-      <!-- Search + Filters -->
       <div class="btn-row">
         <input type="search" id="schemeSearch" placeholder="Search scheme, villain, pack, modular…" style="flex:1;" />
         <button class="sm" id="btnQuickSyncFromPicker">↻ Sync</button>
@@ -767,6 +1024,56 @@
       </div>
       <div class="muted" id="schemeCountInfo"></div>
       <div class="picker-grid" id="schemePickerGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Cast / Table Companion Modal -->
+<div class="modal-bg" id="castModal">
+  <div class="sheet" style="max-width:580px;">
+    <div class="sheet-head">
+      <h3>📺 Cast &amp; Table Companion</h3>
+      <button class="sm" data-close="castModal">Close</button>
+    </div>
+    <div class="sheet-body">
+      <div class="panel">
+        <h3>Read-Only TV / Table View</h3>
+        <div class="muted">Clean, giant-text scoreboard readable across the table. Syncs live with tabs/pop-outs in the same browser.</div>
+        <div class="two-col">
+          <button class="sm primary" id="btnEnterTableHere">Open Here</button>
+          <button class="sm cyan" id="btnPopoutTable">↗ Pop-Out Table</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Cast to Smart Display / TV</h3>
+        <div class="sync-bar" id="castStatusMsg" style="display:none;"></div>
+        <button class="sm primary block" id="btnTryCastApi">📡 Cast / Wireless Display (Presentation API)</button>
+        <div class="muted" style="font-size:12px;line-height:1.5;">
+          • <strong>Chromecast / Google TV / Nest Hub:</strong> Open Table View in Chrome (desktop or Android) and use <strong>⋮ → Cast…</strong> to cast the tab.<br/>
+          • <strong>Apple TV / AirPlay TV:</strong> Open Table View and use <strong>Control Center → Screen Mirroring</strong>.<br/>
+          • <strong>Smart TV / Fire TV / Echo Show Browser:</strong> Copy or share the Snapshot Link below and open it on the display.
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Second-Device Snapshot Link (Zero Server)</h3>
+        <div class="muted">Encodes the current live board into a <code>#snap=…</code> URL hash so any device on your hosted link sees this game instantly.</div>
+        <div class="two-col">
+          <button class="sm" id="btnCopySnapUrl">Copy Table Link</button>
+          <button class="sm" id="btnShareSnapUrl">Share Link</button>
+        </div>
+        <div class="muted" id="snapMetaNote" style="font-size:11px;"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Desktop Pop-Out Panels (Live Two-Way Sync)</h3>
+        <div class="three-col">
+          <button class="sm" data-popout="villain">↗ Villain</button>
+          <button class="sm" data-popout="schemes">↗ Schemes</button>
+          <button class="sm" data-popout="heroes">↗ Heroes</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -789,7 +1096,7 @@
   </div>
 </div>
 
-<!-- In-App Confirm Sheet (no native confirm()) -->
+<!-- In-App Confirm Sheet -->
 <div class="modal-bg" id="confirmModal">
   <div class="sheet" style="max-width:400px;">
     <div class="sheet-head">
@@ -816,152 +1123,219 @@
   const STORAGE_KEY = 'mc_tracker_v1';
   const CATALOG_KEY = 'mc_scheme_catalog_v1';
   const PREFS_KEY = 'mc_prefs_v1';
+  const LAYOUT_KEY = 'mc_window_layout_v1';
+  const SYNC_CHANNEL_NAME = 'mc_tracker_sync_v1';
+  const GRID_STEP = 20;
 
   const CAMPAIGNS = [
-    { id: 'core', name: 'Core Set', type: 'Core', villains: [
-      { name: 'Rhino', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'The Break-In!', targetPerP: 7, mods: ['Bomb Scare'], setKeys: ['rhino'] },
-      { name: 'Klaw', stage: 'I / II', sch: 2, atk: 2, hpPerP: 12, mainScheme: 'Underground Distribution', targetPerP: 6, mods: ['Masters of Evil'], setKeys: ['klaw'] },
-      { name: 'Ultron', stage: 'I / II', sch: 2, atk: 2, hpPerP: 17, mainScheme: 'The Crimson Cowl', targetPerP: 3, mods: ['Under Attack'], setKeys: ['ultron'] },
-    ]},
-    { id: 'rors', name: 'The Rise of Red Skull', type: 'Campaign', villains: [
-      { name: 'Crossbones', stage: 'I / II', sch: 1, atk: 2, hpPerP: 12, mainScheme: 'Attack on Mount Athena', targetPerP: 3, mods: ['Hydra Assault', 'Weapon Master', 'Legions of Hydra'], setKeys: ['crossbones'] },
-      { name: 'Absorbing Man', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'None Shall Pass', targetPerP: 12, mods: ['Hydra Patrol'], setKeys: ['absorbing_man'] },
-      { name: 'Taskmaster', stage: 'I / II', sch: 1, atk: 1, hpPerP: 13, mainScheme: 'Hunting Down Heroes', targetPerP: 6, mods: ['Weapon Master'], setKeys: ['taskmaster'] },
-      { name: 'Zola', stage: 'I / II', sch: 1, atk: 2, hpPerP: 12, mainScheme: 'The Island of Dr. Zola', targetPerP: 6, mods: ['Under Attack'], setKeys: ['zola'] },
-      { name: 'Red Skull', stage: 'I / II', sch: 2, atk: 2, hpPerP: 12, mainScheme: 'The Rise of Red Skull', targetPerP: 8, mods: ['Hydra Assault', 'Hydra Patrol'], setKeys: ['red_skull'] },
-    ]},
-    { id: 'gmw', name: "The Galaxy's Most Wanted", type: 'Campaign', villains: [
-      { name: 'Brotherhood of Badoon (Drang)', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Terrestrial Invasion', targetPerP: 6, mods: ['Band of Badoon'], setKeys: ['badoon'] },
-      { name: 'Infiltrate the Museum (Collector I)', stage: 'I / II', sch: 1, atk: 1, hpPerP: 12, mainScheme: 'The Grand Collection', targetPerP: 7, mods: ['Galactic Artifacts'], setKeys: ['collector'] },
-      { name: 'Escape the Museum (Collector II)', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'The Missing Milano', targetPerP: 6, mods: ['Menagerie Medley'], setKeys: ['collector'] },
-      { name: 'Nebula', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Ambush on Knowhere', targetPerP: 7, mods: ['Space Pirates'], setKeys: ['nebula'] },
-      { name: 'Ronan the Accuser', stage: 'I / II', sch: 2, atk: 2, hpPerP: 18, mainScheme: 'Cut the Power', targetPerP: 7, mods: ['Kree Militants'], setKeys: ['ronan'] },
-    ]},
-    { id: 'mts', name: "The Mad Titan's Shadow", type: 'Campaign', villains: [
-      { name: 'Ebony Maw', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Attack on Knowhere', targetPerP: 6, mods: ['Armies of Titan', 'The Black Order'], setKeys: ['ebony_maw'] },
-      { name: 'Tower Defense (Proxima & Corvus)', stage: 'I / II', sch: 1, atk: 2, hpPerP: 12, mainScheme: 'Defense of Avengers Tower', targetPerP: 6, mods: ['Armies of Titan'], extraVillains: ['Corvus Glaive'], setKeys: ['tower_defense'] },
-      { name: 'Thanos', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'The Infinity Stones', targetPerP: 6, mods: ['The Black Order', 'Children of Thanos', 'Infinity Gauntlet'], setKeys: ['thanos'] },
-      { name: 'Hela', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: "Odin's Vault", targetPerP: 8, mods: ['Legions of Hel', 'Frost Giants'], setKeys: ['hela'] },
-      { name: 'Loki', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'All Hail King Loki', targetPerP: 7, mods: ['Enchantress', 'Frost Giants', 'Infinity Gauntlet'], setKeys: ['loki'] },
-    ]},
-    { id: 'sm', name: 'Sinister Motives', type: 'Campaign', villains: [
-      { name: 'Sandman', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Rumble in the City', targetPerP: 6, mods: ['Down to Earth'], setKeys: ['sandman'] },
-      { name: 'Venom', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Stalked by the Symbiote', targetPerP: 6, mods: ['Symbiotic Strength'], setKeys: ['venom'] },
-      { name: 'Mysterio', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Maze of Mirrors', targetPerP: 7, mods: ['Whispers of Paranoia', 'Personal Nightmare'], setKeys: ['mysterio'] },
-      { name: 'The Sinister Six', stage: 'Active', sch: 1, atk: 2, hpPerP: 10, mainScheme: 'Light at the End', targetPerP: 8, mods: ['Guerilla Tactics'], setKeys: ['sinister_six'] },
-      { name: 'Venom Goblin', stage: 'I / II', sch: 2, atk: 2, hpPerP: 18, mainScheme: 'Three-Front Chaos', targetPerP: 6, mods: ['Symbiotic Strength'], setKeys: ['venom_goblin'] },
-    ]},
-    { id: 'mg', name: 'Mutant Genesis', type: 'Campaign', villains: [
-      { name: 'Sabretooth', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Protect the Senator', targetPerP: 6, mods: ['Mystique', 'Brotherhood'], setKeys: ['sabretooth'] },
-      { name: 'Project Wideawake', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Operation: Zero Tolerance', targetPerP: 6, mods: ['Sentinels', 'Zero Tolerance'], setKeys: ['project_wideawake'] },
-      { name: 'Master Mold', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Sentinel Production', targetPerP: 6, mods: ['Sentinels'], setKeys: ['master_mold'] },
-      { name: 'Mansion Attack', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Save the School', targetPerP: 6, mods: ['Brotherhood', 'Mystique'], setKeys: ['mansion_attack'] },
-      { name: 'Magneto', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Asteroid M', targetPerP: 6, mods: ['Acolytes'], setKeys: ['magneto'] },
-    ]},
-    { id: 'ne', name: 'NeXt Evolution', type: 'Campaign', villains: [
-      { name: 'Morlock Siege (Marauders)', stage: 'Active', sch: 1, atk: 2, hpPerP: 10, mainScheme: 'Morlock Siege', targetPerP: 7, mods: ['Mutant Slayers', 'Military Grade'], setKeys: ['morlock_siege'] },
-      { name: 'On the Run (Marauders)', stage: 'Active', sch: 1, atk: 2, hpPerP: 12, mainScheme: 'On the Run', targetPerP: 6, mods: ['Nasty Boys', 'Black Tom Cassidy'], setKeys: ['on_the_run'] },
-      { name: 'Juggernaut', stage: 'I / II', sch: 1, atk: 3, hpPerP: 16, mainScheme: 'Unstoppable Force', targetPerP: 7, mods: ['Black Tom Cassidy'], setKeys: ['juggernaut'] },
-      { name: 'Mister Sinister', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Sinister Experiment', targetPerP: 6, mods: ['Flight', 'Super Strength', 'Telepathy'], setKeys: ['mister_sinister'] },
-      { name: 'Stryfe', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Legacy Virus', targetPerP: 6, mods: ['Extreme Measures', 'Mutant Insurrection'], setKeys: ['stryfe'] },
-    ]},
-    { id: 'aoa', name: 'The Age of Apocalypse', type: 'Campaign', villains: [
-      { name: 'Unus', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Infinites Assault', targetPerP: 6, mods: ['Infinites', 'Dystopian Nightmare'], setKeys: ['unus'] },
-      { name: 'Four Horsemen', stage: 'Active', sch: 2, atk: 2, hpPerP: 12, mainScheme: 'Horsemen of Apocalypse', targetPerP: 6, mods: ['Dark Riders'], setKeys: ['horsemen'] },
-      { name: 'Apocalypse', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Age of Apocalypse', targetPerP: 7, mods: ['Savage Land', 'Genosha'], setKeys: ['apocalypse'] },
-      { name: 'Dark Beast', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Twisted Experiments', targetPerP: 6, mods: ['Blue Moon', 'Celestial Tech'], setKeys: ['dark_beast'] },
-      { name: 'En Sabah Nur (Apocalypse)', stage: 'I / II', sch: 2, atk: 3, hpPerP: 18, mainScheme: 'Final Judgment', targetPerP: 7, mods: ['Clan Akkaba', 'Hounds'], setKeys: ['en_sabah_nur'] },
-    ]},
-    { id: 'aos', name: 'Agents of S.H.I.E.L.D.', type: 'Campaign', villains: [
-      { name: 'Black Widow (Yelena Belova)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Black Widow Scenario', targetPerP: 6, mods: ['A.I.M. Abduction'], setKeys: ['black_widow_vil'] },
-      { name: 'Batroc', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Batroc Heist', targetPerP: 6, mods: ["Batroc's Brigade", 'A.I.M. Science'], setKeys: ['batroc'] },
-      { name: 'M.O.D.O.K.', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'A.I.M. Holding', targetPerP: 6, mods: ['Scientist Supreme'], setKeys: ['modok'] },
-      { name: 'Thunderbolts (Citizen V)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Thunderbolts', targetPerP: 6, mods: ['Gravitational Pull', 'Hard Sound', 'Pale Little Spider', 'Power of the Atom', 'Supersonic', 'The Leaper'], setKeys: ['thunderbolts'] },
-      { name: 'Baron Zemo', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Executive Board Conspiracy', targetPerP: 7, mods: ['S.H.I.E.L.D. Executive Board', 'Executive Board Evidence'], setKeys: ['baron_zemo'] },
-    ]},
-    { id: 'cw', name: 'Civil War', type: 'Campaign', villains: [
-      { name: 'Iron Man (Registration Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Cut Off Support', targetPerP: 7, mods: ['Cape Killer', 'Martial Law'], setKeys: ['civil_war'] },
-      { name: 'Captain Marvel (Registration Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Cut Off Support', targetPerP: 7, mods: ['Cape Killer'], setKeys: ['civil_war'] },
-      { name: 'Captain America (Resistance Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Cut Off Support', targetPerP: 7, mods: ['Secret Avengers', 'New Avengers'], setKeys: ['civil_war'] },
-      { name: 'Spider-Woman (Resistance Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Cut Off Support', targetPerP: 7, mods: ['Defenders', "Hell's Kitchen"], setKeys: ['civil_war'] },
-    ]},
-    { id: 'fne', name: 'Fear No Evil', type: 'Campaign', villains: [
-      { name: 'Bullseye', stage: 'I / II', sch: 1, atk: 3, hpPerP: 14, mainScheme: 'The Getaway (Interchangeable)', targetPerP: 6, mods: ['Tracksuit Mafia'], setKeys: ['bullseye'] },
-      { name: 'Electro', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Protection Racket (Interchangeable)', targetPerP: 6, mods: ['Disasters'], setKeys: ['electro'] },
-      { name: 'Hammerhead', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Art Museum Heist (Interchangeable)', targetPerP: 6, mods: ['Tombstone'], setKeys: ['hammerhead'] },
-      { name: 'Purple Man', stage: 'I / II', sch: 2, atk: 2, hpPerP: 13, mainScheme: 'Stop the Presses! (Interchangeable)', targetPerP: 6, mods: ['Cops'], setKeys: ['purple_man'] },
-      { name: 'Typhoid Mary', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'The Raft Breakout (Interchangeable)', targetPerP: 6, mods: ['The Owl'], setKeys: ['typhoid_mary'] },
-      { name: 'Kingpin', stage: 'I / II', sch: 2, atk: 2, hpPerP: 18, mainScheme: 'Kingpin Finale', targetPerP: 7, mods: ['Drive', 'Cops'], setKeys: ['kingpin'] },
-    ]},
-    { id: 'gg', name: 'The Green Goblin (Scenario Pack)', type: 'Scenario Pack', villains: [
-      { name: 'Norman Osborn / Green Goblin (Risky Business)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Hostile Takeover', targetPerP: 6, mods: ['Goblin Gimmicks'], setKeys: ['risky_business'] },
-      { name: 'Green Goblin (Mutagen Formula)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Unleashing the Mutagen', targetPerP: 6, mods: ['Goblin Gimmicks'], setKeys: ['mutagen_formula'] },
-    ]},
-    { id: 'wc', name: 'The Wrecking Crew (Scenario Pack)', type: 'Scenario Pack', villains: [
-      { name: 'Wrecker', stage: 'A / B', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Breakout!', targetPerP: 8, mods: [], extraVillains: ['Thunderball', 'Piledriver', 'Bulldozer'], setKeys: ['wrecking_crew'] },
-    ]},
-    { id: 'kang', name: 'The Once and Future Kang (Scenario Pack)', type: 'Scenario Pack', villains: [
-      { name: 'Kang the Conqueror', stage: 'I / II / III', sch: 2, atk: 2, hpPerP: 14, mainScheme: "Kang's Arrival", targetPerP: 6, mods: ['Temporal'], setKeys: ['kang'] },
-    ]},
-    { id: 'hood', name: 'The Hood (Scenario Pack)', type: 'Scenario Pack', villains: [
-      { name: 'The Hood', stage: 'I / II / III', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Making Connections', targetPerP: 6, mods: ['Streets of Mayhem', 'Brothers Grimm', 'Ransacked Armory', 'State of Emergency', 'Beasty Boys', 'Mister Hyde', 'Sinister Syndicate'], setKeys: ['the_hood'] },
-    ]},
-    { id: 'mojo', name: 'MojoMania (Scenario Pack)', type: 'Scenario Pack', villains: [
-      { name: 'Magog', stage: 'I / II', sch: 1, atk: 2, hpPerP: 16, mainScheme: 'Ratings War', targetPerP: 6, mods: ['Sci-Fi'], setKeys: ['magog'] },
-      { name: 'Spiral', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Channel Surfing', targetPerP: 6, mods: ['Horror', 'Fantasy'], setKeys: ['spiral'] },
-      { name: 'Mojo', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'MojoMania', targetPerP: 6, mods: ['Crime', 'Sitcom', 'Western'], setKeys: ['mojo'] },
-    ]},
-    { id: 'tt', name: 'Trickster Takeover (Scenario Pack)', type: 'Scenario Pack', villains: [
-      { name: 'Enchantress', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Enchantress Main Scheme', targetPerP: 6, mods: [], setKeys: ['enchantress'] },
-      { name: 'Loki (God of Lies)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'God of Lies Main Scheme', targetPerP: 6, mods: [], setKeys: ['loki_god'] },
-    ]},
-    { id: 'ss', name: 'Synthezoid Smackdown (Scenario Pack)', type: 'Scenario Pack', villains: [
-      { name: 'She-Hulk (Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Synthezoid Smackdown Scheme', targetPerP: 6, mods: ['Thunderbolts', 'Young Avengers'], setKeys: ['synthezoid'] },
-      { name: 'Vision (Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Synthezoid Smackdown Scheme', targetPerP: 6, mods: ['Taskmaster', 'S.H.I.E.L.D. Ops'], setKeys: ['synthezoid'] },
-    ]},
-    { id: 'sl', name: 'Shadowland (Scenario Pack)', type: 'Scenario Pack', villains: [
-      { name: 'Dark Protégé (Archpriestess / Daredevil / Elektra / Gorgon / Lady Bullseye / White Tiger)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Shadows in the Night', targetPerP: 6, mods: ['Ninja Swarm', 'Black Flower'], setKeys: ['shadowland'] },
-      { name: 'Shifting Corridors', stage: 'I / II', sch: 0, atk: 0, hpPerP: 0, infinite: true, mainScheme: 'Shadow Labyrinth', targetPerP: 6, mods: ['Deadly Contraptions'], setKeys: ['shadowland'] },
-      { name: 'Krahllak', stage: 'I / II', sch: 2, atk: 3, hpPerP: 18, mainScheme: 'Heart of Shadow', targetPerP: 6, mods: ['Black Flower', 'Ninja Swarm'], setKeys: ['shadowland'] },
-    ]},
+    {
+      id: 'core', name: 'Core Set', type: 'Core',
+      villains: [
+        { name: 'Rhino', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'The Break-In!', targetPerP: 7, mods: ['Bomb Scare'], setKeys: ["rhino"] },
+        { name: 'Klaw', stage: 'I / II', sch: 2, atk: 2, hpPerP: 12, mainScheme: 'Underground Distribution', targetPerP: 6, mods: ['Masters of Evil'], setKeys: ["klaw"] },
+        { name: 'Ultron', stage: 'I / II', sch: 2, atk: 2, hpPerP: 17, mainScheme: 'The Crimson Cowl', targetPerP: 3, mods: ['Under Attack'], setKeys: ["ultron"] },
+      ]
+    },
+    {
+      id: 'rors', name: 'The Rise of Red Skull', type: 'Campaign',
+      villains: [
+        { name: 'Crossbones', stage: 'I / II', sch: 1, atk: 2, hpPerP: 12, mainScheme: 'Attack on Mount Athena', targetPerP: 3, mods: ['Hydra Assault', 'Weapon Master', 'Legions of Hydra'], setKeys: ["crossbones"] },
+        { name: 'Absorbing Man', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'None Shall Pass', targetPerP: 12, mods: ['Hydra Patrol'], setKeys: ["absorbing_man"] },
+        { name: 'Taskmaster', stage: 'I / II', sch: 1, atk: 1, hpPerP: 13, mainScheme: 'Hunting Down Heroes', targetPerP: 6, mods: ['Weapon Master'], setKeys: ["taskmaster"] },
+        { name: 'Zola', stage: 'I / II', sch: 1, atk: 2, hpPerP: 12, mainScheme: 'The Island of Dr. Zola', targetPerP: 6, mods: ['Under Attack'], setKeys: ["zola"] },
+        { name: 'Red Skull', stage: 'I / II', sch: 2, atk: 2, hpPerP: 12, mainScheme: 'The Rise of Red Skull', targetPerP: 7, mods: ['Hydra Assault', 'Hydra Patrol'], setKeys: ["red_skull"] },
+      ]
+    },
+    {
+      id: 'gmw', name: "The Galaxy's Most Wanted", type: 'Campaign',
+      villains: [
+        { name: 'Brotherhood of Badoon (Drang)', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Terrestrial Invasion', targetPerP: 6, mods: ['Band of Badoon'], setKeys: ["badoon"] },
+        { name: 'Infiltrate the Museum (Collector I)', stage: 'I / II', sch: 1, atk: 1, hpPerP: 12, mainScheme: 'The Grand Collection', targetPerP: 7, mods: ['Galactic Artifacts'], setKeys: ["collector"] },
+        { name: 'Escape the Museum (Collector II)', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'The Missing Milano', targetPerP: 6, mods: ['Menagerie Medley'], setKeys: ["collector"] },
+        { name: 'Nebula', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Ambush on Knowhere', targetPerP: 7, mods: ['Space Pirates'], setKeys: ["nebula"] },
+        { name: 'Ronan the Accuser', stage: 'I / II', sch: 2, atk: 2, hpPerP: 18, mainScheme: 'Cut the Power', targetPerP: 7, mods: ['Kree Militants'], setKeys: ["ronan"] },
+      ]
+    },
+    {
+      id: 'mts', name: "The Mad Titan's Shadow", type: 'Campaign',
+      villains: [
+        { name: 'Ebony Maw', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Attack on Knowhere', targetPerP: 6, mods: ['Armies of Titan', 'The Black Order'], setKeys: ["ebony_maw"] },
+        { name: 'Tower Defense (Proxima & Corvus)', stage: 'I / II', sch: 1, atk: 2, hpPerP: 12, mainScheme: 'Defense of Avengers Tower', targetPerP: 6, mods: ['Armies of Titan'], extraVillains: ['Corvus Glaive'], setKeys: ["tower_defense"] },
+        { name: 'Thanos', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'The Infinity Stones', targetPerP: 6, mods: ['The Black Order', 'Children of Thanos', 'Infinity Gauntlet'], setKeys: ["thanos"] },
+        { name: 'Hela', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: "Odin's Vault", targetPerP: 8, mods: ['Legions of Hel', 'Frost Giants'], setKeys: ["hela"] },
+        { name: 'Loki', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'All Hail King Loki', targetPerP: 7, mods: ['Enchantress', 'Frost Giants', 'Infinity Gauntlet'], setKeys: ["loki"] },
+      ]
+    },
+    {
+      id: 'sm', name: 'Sinister Motives', type: 'Campaign',
+      villains: [
+        { name: 'Sandman', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Rumble in the City', targetPerP: 6, mods: ['Down to Earth'], setKeys: ["sandman"] },
+        { name: 'Venom', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Stalked by the Symbiote', targetPerP: 6, mods: ['Symbiotic Strength'], setKeys: ["venom"] },
+        { name: 'Mysterio', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Maze of Mirrors', targetPerP: 7, mods: ['Whispers of Paranoia', 'Personal Nightmare'], setKeys: ["mysterio"] },
+        { name: 'The Sinister Six', stage: 'Active', sch: 1, atk: 2, hpPerP: 10, mainScheme: 'Sinister Assault', targetPerP: 8, mods: ['Guerilla Tactics'], setKeys: ["sinister_six"] },
+        { name: 'Venom Goblin', stage: 'I / II', sch: 2, atk: 2, hpPerP: 18, mainScheme: 'Three-Front Chaos', targetPerP: 6, mods: ['Symbiotic Strength'], setKeys: ["venom_goblin"] },
+      ]
+    },
+    {
+      id: 'mg', name: 'Mutant Genesis', type: 'Campaign',
+      villains: [
+        { name: 'Sabretooth', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Protect the Senator', targetPerP: 6, mods: ['Mystique', 'Brotherhood'], setKeys: ["sabretooth"] },
+        { name: 'Project Wideawake', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Operation: Zero Tolerance', targetPerP: 6, mods: ['Sentinels', 'Zero Tolerance'], setKeys: ["project_wideawake"] },
+        { name: 'Master Mold', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Sentinel Production', targetPerP: 6, mods: ['Sentinels'], setKeys: ["master_mold"] },
+        { name: 'Mansion Attack', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Save the School', targetPerP: 6, mods: ['Brotherhood', 'Mystique'], setKeys: ["mansion_attack"] },
+        { name: 'Magneto', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Asteroid M', targetPerP: 6, mods: ['Acolytes'], setKeys: ["magneto"] },
+      ]
+    },
+    {
+      id: 'ne', name: 'NeXt Evolution', type: 'Campaign',
+      villains: [
+        { name: 'Morlock Siege (Marauders)', stage: 'Active', sch: 1, atk: 2, hpPerP: 10, mainScheme: 'Morlock Siege', targetPerP: 7, mods: ['Mutant Slayers', 'Military Grade'], setKeys: ["morlock_siege"] },
+        { name: 'On the Run (Marauders)', stage: 'Active', sch: 1, atk: 2, hpPerP: 12, mainScheme: 'On the Run', targetPerP: 6, mods: ['Nasty Boys', 'Black Tom Cassidy'], setKeys: ["on_the_run"] },
+        { name: 'Juggernaut', stage: 'I / II', sch: 1, atk: 3, hpPerP: 16, mainScheme: 'Unstoppable Force', targetPerP: 7, mods: ['Black Tom Cassidy'], setKeys: ["juggernaut"] },
+        { name: 'Mister Sinister', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Sinister Experiment', targetPerP: 6, mods: ['Flight', 'Super Strength', 'Telepathy'], setKeys: ["mister_sinister"] },
+        { name: 'Stryfe', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Legacy Virus', targetPerP: 6, mods: ['Extreme Measures', 'Mutant Insurrection'], setKeys: ["stryfe"] },
+      ]
+    },
+    {
+      id: 'aoa', name: 'The Age of Apocalypse', type: 'Campaign',
+      villains: [
+        { name: 'Unus', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Infinites Assault', targetPerP: 6, mods: ['Infinites', 'Dystopian Nightmare'], setKeys: ["unus"] },
+        { name: 'Four Horsemen', stage: 'Active', sch: 2, atk: 2, hpPerP: 12, mainScheme: 'Horsemen of Apocalypse', targetPerP: 6, mods: ['Dark Riders'], setKeys: ["horsemen"] },
+        { name: 'Apocalypse', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Age of Apocalypse', targetPerP: 7, mods: ['Savage Land', 'Genosha'], setKeys: ["apocalypse"] },
+        { name: 'Dark Beast', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Twisted Experiments', targetPerP: 6, mods: ['Blue Moon', 'Celestial Tech'], setKeys: ["dark_beast"] },
+        { name: 'En Sabah Nur (Apocalypse)', stage: 'I / II', sch: 2, atk: 3, hpPerP: 18, mainScheme: 'Final Judgment', targetPerP: 7, mods: ['Clan Akkaba', 'Hounds'], setKeys: ["en_sabah_nur"] },
+      ]
+    },
+    {
+      id: 'aos', name: 'Agents of S.H.I.E.L.D.', type: 'Campaign',
+      villains: [
+        { name: 'Black Widow (Yelena Belova)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Black Widow Scenario', targetPerP: 6, mods: ['A.I.M. Abduction'], setKeys: ["black_widow_vil"] },
+        { name: 'Batroc', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Batroc Heist', targetPerP: 6, mods: ["Batroc's Brigade", 'A.I.M. Science'], setKeys: ["batroc"] },
+        { name: 'M.O.D.O.K.', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'A.I.M. Holding', targetPerP: 6, mods: ['Scientist Supreme'], setKeys: ["modok"] },
+        { name: 'Thunderbolts (Citizen V)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Thunderbolts', targetPerP: 6, mods: ['Gravitational Pull', 'Hard Sound', 'Pale Little Spider', 'Power of the Atom', 'Supersonic', 'The Leaper'], setKeys: ["thunderbolts"] },
+        { name: 'Baron Zemo', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Executive Board Conspiracy', targetPerP: 7, mods: ['S.H.I.E.L.D. Executive Board', 'Executive Board Evidence'], setKeys: ["baron_zemo"] },
+      ]
+    },
+    {
+      id: 'cw', name: 'Civil War', type: 'Campaign',
+      villains: [
+        { name: 'Iron Man (Registration Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Registration Main Scheme', targetPerP: 6, mods: ['Cape Killer', 'Martial Law'], setKeys: ["civil_war"] },
+        { name: 'Captain Marvel (Registration Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Registration Main Scheme', targetPerP: 6, mods: ['Cape Killer'], setKeys: ["civil_war"] },
+        { name: 'Captain America (Resistance Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Resistance Main Scheme', targetPerP: 6, mods: ['Secret Avengers', 'New Avengers'], setKeys: ["civil_war"] },
+        { name: 'Spider-Woman (Resistance Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Resistance Main Scheme', targetPerP: 6, mods: ['Defenders', "Hell's Kitchen"], setKeys: ["civil_war"] },
+      ]
+    },
+    {
+      id: 'fne', name: 'Fear No Evil', type: 'Campaign',
+      villains: [
+        { name: 'Bullseye', stage: 'I / II', sch: 1, atk: 3, hpPerP: 14, mainScheme: 'The Getaway (Interchangeable)', targetPerP: 6, mods: ['Tracksuit Mafia'], setKeys: ["bullseye"] },
+        { name: 'Electro', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Protection Racket (Interchangeable)', targetPerP: 6, mods: ['Disasters'], setKeys: ["electro"] },
+        { name: 'Hammerhead', stage: 'I / II', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Art Museum Heist (Interchangeable)', targetPerP: 6, mods: ['Tombstone'], setKeys: ["hammerhead"] },
+        { name: 'Purple Man', stage: 'I / II', sch: 2, atk: 2, hpPerP: 13, mainScheme: 'Stop the Presses! (Interchangeable)', targetPerP: 6, mods: ['Cops'], setKeys: ["purple_man"] },
+        { name: 'Typhoid Mary', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'The Raft Breakout (Interchangeable)', targetPerP: 6, mods: ['The Owl'], setKeys: ["typhoid_mary"] },
+        { name: 'Kingpin', stage: 'I / II', sch: 2, atk: 2, hpPerP: 18, mainScheme: 'Kingpin Finale', targetPerP: 7, mods: ['Drive', 'Cops'], setKeys: ["kingpin"] },
+      ]
+    },
+    {
+      id: 'gg', name: 'The Green Goblin (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'Norman Osborn / Green Goblin (Risky Business)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Hostile Takeover', targetPerP: 6, mods: ['Goblin Gimmicks'], setKeys: ["risky_business"] },
+        { name: 'Green Goblin (Mutagen Formula)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'Unleashing the Mutagen', targetPerP: 6, mods: ['Goblin Gimmicks'], setKeys: ["mutagen_formula"] },
+      ]
+    },
+    {
+      id: 'wc', name: 'The Wrecking Crew (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'Wrecker', stage: 'A / B', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Breakout!', targetPerP: 8, mods: [], extraVillains: ['Thunderball', 'Piledriver', 'Bulldozer'], setKeys: ["wrecking_crew"] },
+      ]
+    },
+    {
+      id: 'kang', name: 'The Once and Future Kang (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'Kang the Conqueror', stage: 'I / II / III', sch: 2, atk: 2, hpPerP: 14, mainScheme: "Kang's Arrival", targetPerP: 6, mods: ['Temporal'], setKeys: ["kang"] },
+      ]
+    },
+    {
+      id: 'hood', name: 'The Hood (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'The Hood', stage: 'I / II / III', sch: 1, atk: 2, hpPerP: 14, mainScheme: 'Making Connections', targetPerP: 6, mods: ['Streets of Mayhem', 'Brothers Grimm', 'Ransacked Armory', 'State of Emergency', 'Beasty Boys', 'Mister Hyde', 'Sinister Syndicate'], setKeys: ["the_hood"] },
+      ]
+    },
+    {
+      id: 'mojo', name: 'MojoMania (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'Magog', stage: 'I / II', sch: 1, atk: 2, hpPerP: 16, mainScheme: 'Ratings War', targetPerP: 6, mods: ['Sci-Fi'], setKeys: ["magog"] },
+        { name: 'Spiral', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Channel Surfing', targetPerP: 6, mods: ['Horror', 'Fantasy'], setKeys: ["spiral"] },
+        { name: 'Mojo', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'MojoMania', targetPerP: 6, mods: ['Crime', 'Sitcom', 'Western'], setKeys: ["mojo"] },
+      ]
+    },
+    {
+      id: 'tt', name: 'Trickster Takeover (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'Enchantress', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Enchantress Main Scheme', targetPerP: 6, mods: [], setKeys: ["enchantress"] },
+        { name: 'Loki (God of Lies)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 16, mainScheme: 'God of Lies Main Scheme', targetPerP: 6, mods: [], setKeys: ["loki_god"] },
+      ]
+    },
+    {
+      id: 'ss', name: 'Synthezoid Smackdown (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'She-Hulk (Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Synthezoid Smackdown Scheme', targetPerP: 6, mods: ['Thunderbolts', 'Young Avengers'], setKeys: ["synthezoid"] },
+        { name: 'Vision (Leader)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Synthezoid Smackdown Scheme', targetPerP: 6, mods: ['Taskmaster', 'S.H.I.E.L.D. Ops'], setKeys: ["synthezoid"] },
+      ]
+    },
+    {
+      id: 'sl', name: 'Shadowland (Scenario Pack)', type: 'Scenario Pack',
+      villains: [
+        { name: 'Dark Protégé (Archpriestess / Daredevil / Elektra / Gorgon / Lady Bullseye / White Tiger)', stage: 'I / II', sch: 2, atk: 2, hpPerP: 14, mainScheme: 'Shadows in the Night', targetPerP: 6, mods: ['Ninja Swarm', 'Black Flower'], setKeys: ["shadowland"] },
+        { name: 'Shifting Corridors', stage: 'I / II', sch: 0, atk: 0, hpPerP: 0, infinite: true, mainScheme: 'Shadow Labyrinth', targetPerP: 6, mods: ['Deadly Contraptions'], setKeys: ["shadowland"] },
+        { name: 'Krahllak', stage: 'I / II', sch: 2, atk: 3, hpPerP: 18, mainScheme: 'Heart of Shadow', targetPerP: 6, mods: ['Black Flower', 'Ninja Swarm'], setKeys: ["shadowland"] },
+      ]
+    },
   ];
 
   const HEROES = [
+    // Core Set (5)
     { id: 'spidey_pp', name: 'Spider-Man', alt: 'Peter Parker', set: 'Core Set', aspect: 'justice' },
     { id: 'cap_marvel', name: 'Captain Marvel', alt: 'Carol Danvers', set: 'Core Set', aspect: 'leadership' },
     { id: 'she_hulk', name: 'She-Hulk', alt: 'Jennifer Walters', set: 'Core Set', aspect: 'aggression' },
     { id: 'iron_man', name: 'Iron Man', alt: 'Tony Stark', set: 'Core Set', aspect: 'aggression' },
     { id: 'bp_tchalla', name: 'Black Panther', alt: "T'Challa", set: 'Core Set', aspect: 'protection' },
+    // Wave 1 Hero Packs (6)
     { id: 'cap_am', name: 'Captain America', alt: 'Steve Rogers', set: 'Wave 1 · Hero Pack', aspect: 'leadership' },
     { id: 'ms_marvel', name: 'Ms. Marvel', alt: 'Kamala Khan', set: 'Wave 1 · Hero Pack', aspect: 'protection' },
     { id: 'thor', name: 'Thor', alt: 'Odinson', set: 'Wave 1 · Hero Pack', aspect: 'aggression' },
     { id: 'black_widow', name: 'Black Widow', alt: 'Natasha Romanoff', set: 'Wave 1 · Hero Pack', aspect: 'justice' },
     { id: 'dr_strange', name: 'Doctor Strange', alt: 'Stephen Strange', set: 'Wave 1 · Hero Pack', aspect: 'protection' },
     { id: 'hulk', name: 'Hulk', alt: 'Bruce Banner', set: 'Wave 1 · Hero Pack', aspect: 'aggression' },
+    // Rise of Red Skull + Wave 2 (6)
     { id: 'hawkeye', name: 'Hawkeye', alt: 'Clint Barton', set: 'The Rise of Red Skull', aspect: 'leadership' },
     { id: 'spider_woman', name: 'Spider-Woman', alt: 'Jessica Drew', set: 'The Rise of Red Skull', aspect: 'aggression' },
     { id: 'ant_man', name: 'Ant-Man', alt: 'Scott Lang', set: 'Wave 2 · Hero Pack', aspect: 'leadership' },
     { id: 'wasp', name: 'Wasp', alt: 'Nadia Van Dyne', set: 'Wave 2 · Hero Pack', aspect: 'aggression' },
     { id: 'quicksilver', name: 'Quicksilver', alt: 'Pietro Maximoff', set: 'Wave 2 · Hero Pack', aspect: 'protection' },
     { id: 'scarlet_witch', name: 'Scarlet Witch', alt: 'Wanda Maximoff', set: 'Wave 2 · Hero Pack', aspect: 'justice' },
+    // Galaxy's Most Wanted + Wave 3 (6)
     { id: 'groot', name: 'Groot', alt: 'Groot', set: "Galaxy's Most Wanted", aspect: 'protection' },
     { id: 'rocket', name: 'Rocket Raccoon', alt: 'Rocket Raccoon', set: "Galaxy's Most Wanted", aspect: 'aggression' },
     { id: 'star_lord', name: 'Star-Lord', alt: 'Peter Quill', set: 'Wave 3 · Hero Pack', aspect: 'leadership' },
     { id: 'gamora', name: 'Gamora', alt: 'Gamora', set: 'Wave 3 · Hero Pack', aspect: 'aggression' },
     { id: 'drax', name: 'Drax', alt: 'Drax', set: 'Wave 3 · Hero Pack', aspect: 'protection' },
     { id: 'venom_hero', name: 'Venom', alt: 'Flash Thompson', set: 'Wave 3 · Hero Pack', aspect: 'justice' },
+    // Mad Titan's Shadow + Wave 4 (6)
     { id: 'adam_warlock', name: 'Adam Warlock', alt: 'Adam Warlock', set: "The Mad Titan's Shadow", aspect: 'basic' },
     { id: 'spectrum', name: 'Spectrum', alt: 'Monica Rambeau', set: "The Mad Titan's Shadow", aspect: 'leadership' },
     { id: 'nebula', name: 'Nebula', alt: 'Nebula', set: 'Wave 4 · Hero Pack', aspect: 'justice' },
     { id: 'war_machine', name: 'War Machine', alt: 'James Rhodes', set: 'Wave 4 · Hero Pack', aspect: 'leadership' },
     { id: 'valkyrie', name: 'Valkyrie', alt: 'Brunnhilde', set: 'Wave 4 · Hero Pack', aspect: 'aggression' },
     { id: 'vision', name: 'Vision', alt: 'Vision', set: 'Wave 4 · Hero Pack', aspect: 'protection' },
+    // Sinister Motives + Wave 5 (6)
     { id: 'ghost_spider', name: 'Ghost-Spider', alt: 'Gwen Stacy', set: 'Sinister Motives', aspect: 'protection' },
     { id: 'spidey_mm', name: 'Spider-Man (Miles Morales)', alt: 'Miles Morales', set: 'Sinister Motives', aspect: 'justice' },
     { id: 'nova', name: 'Nova', alt: 'Sam Alexander', set: 'Wave 5 · Hero Pack', aspect: 'aggression' },
     { id: 'ironheart', name: 'Ironheart', alt: 'Riri Williams', set: 'Wave 5 · Hero Pack', aspect: 'leadership' },
     { id: 'spider_ham', name: 'Spider-Ham', alt: 'Peter Porker', set: 'Wave 5 · Hero Pack', aspect: 'justice' },
     { id: 'spdr', name: 'SP//dr', alt: 'Peni Parker', set: 'Wave 5 · Hero Pack', aspect: 'protection' },
+    // Mutant Genesis + Wave 6 (8)
     { id: 'colossus', name: 'Colossus', alt: 'Piotr Rasputin', set: 'Mutant Genesis', aspect: 'protection' },
     { id: 'shadowcat', name: 'Shadowcat', alt: 'Kitty Pryde', set: 'Mutant Genesis', aspect: 'aggression' },
     { id: 'cyclops', name: 'Cyclops', alt: 'Scott Summers', set: 'Wave 6 · Hero Pack', aspect: 'leadership' },
@@ -970,28 +1344,33 @@
     { id: 'storm', name: 'Storm', alt: 'Ororo Munroe', set: 'Wave 6 · Hero Pack', aspect: 'leadership' },
     { id: 'gambit', name: 'Gambit', alt: 'Remy LeBeau', set: 'Wave 6 · Hero Pack', aspect: 'justice' },
     { id: 'rogue', name: 'Rogue', alt: 'Anna Marie', set: 'Wave 6 · Hero Pack', aspect: 'protection' },
+    // NeXt Evolution + Wave 7 (6)
     { id: 'cable', name: 'Cable', alt: 'Nathan Summers', set: 'NeXt Evolution', aspect: 'leadership', hp: 12, thw: 2, atk: 2, def: 2, rec: 4, handHero: 5, handAE: 6 },
     { id: 'domino', name: 'Domino', alt: 'Neena Thurman', set: 'NeXt Evolution', aspect: 'justice' },
     { id: 'psylocke', name: 'Psylocke', alt: 'Betsy Braddock', set: 'Wave 7 · Hero Pack', aspect: 'justice' },
     { id: 'angel', name: 'Angel', alt: 'Warren Worthington III', set: 'Wave 7 · Hero Pack', aspect: 'protection' },
     { id: 'x23', name: 'X-23', alt: 'Laura Kinney', set: 'Wave 7 · Hero Pack', aspect: 'aggression' },
     { id: 'deadpool', name: 'Deadpool', alt: 'Wade Wilson', set: 'Wave 7 · Hero Pack', aspect: 'pool' },
+    // Age of Apocalypse + Wave 8 (6)
     { id: 'bishop', name: 'Bishop', alt: 'Lucas Bishop', set: 'Age of Apocalypse', aspect: 'leadership' },
     { id: 'magik', name: 'Magik', alt: 'Illyana Rasputin', set: 'Age of Apocalypse', aspect: 'aggression' },
     { id: 'iceman', name: 'Iceman', alt: 'Bobby Drake', set: 'Wave 8 · Hero Pack', aspect: 'aggression' },
     { id: 'jubilee', name: 'Jubilee', alt: 'Jubilation Lee', set: 'Wave 8 · Hero Pack', aspect: 'justice' },
     { id: 'nightcrawler', name: 'Nightcrawler', alt: 'Kurt Wagner', set: 'Wave 8 · Hero Pack', aspect: 'protection' },
     { id: 'magneto', name: 'Magneto', alt: 'Erik Lehnsherr', set: 'Wave 8 · Hero Pack', aspect: 'leadership' },
+    // Agents of S.H.I.E.L.D. + Wave 9 (6)
     { id: 'maria_hill', name: 'Maria Hill', alt: 'Maria Hill', set: 'Agents of S.H.I.E.L.D.', aspect: 'leadership' },
     { id: 'nick_fury', name: 'Nick Fury', alt: 'Nick Fury', set: 'Agents of S.H.I.E.L.D.', aspect: 'justice' },
     { id: 'bp_shuri', name: 'Black Panther (Shuri)', alt: 'Shuri', set: 'Wave 9 · Hero Pack', aspect: 'justice' },
     { id: 'silk', name: 'Silk', alt: 'Cindy Moon', set: 'Wave 9 · Hero Pack', aspect: 'protection' },
     { id: 'falcon', name: 'Falcon', alt: 'Sam Wilson', set: 'Wave 9 · Hero Pack', aspect: 'leadership' },
     { id: 'winter_soldier', name: 'Winter Soldier', alt: 'Bucky Barnes', set: 'Wave 9 · Hero Pack', aspect: 'aggression' },
+    // Civil War + Wave 10 (4)
     { id: 'tigra', name: 'Tigra', alt: 'Greer Nelson', set: 'Civil War', aspect: 'aggression' },
     { id: 'hulkling', name: 'Hulkling', alt: 'Teddy Altman', set: 'Civil War', aspect: 'protection' },
     { id: 'wonder_man', name: 'Wonder Man', alt: 'Simon Williams', set: 'Wave 10 · Hero Pack', aspect: 'justice' },
     { id: 'hercules', name: 'Hercules', alt: 'Hercules', set: 'Wave 10 · Hero Pack', aspect: 'leadership' },
+    // Fear No Evil + Defenders Wave 11 (6)
     { id: 'daredevil', name: 'Daredevil', alt: 'Matt Murdock', set: 'Fear No Evil', aspect: 'justice' },
     { id: 'echo', name: 'Echo', alt: 'Maya Lopez', set: 'Fear No Evil', aspect: 'protection' },
     { id: 'jessica_jones', name: 'Jessica Jones', alt: 'Jessica Jones', set: 'Defenders · Hero Pack', aspect: 'justice' },
@@ -1030,7 +1409,6 @@
     'Black Flower', 'Deadly Contraptions', 'Ninja Swarm', 'Dark Protégé',
   ];
 
-  // Bundled verified starter catalog (expanded cleanly via live MarvelCDB + GitHub sync)
   const BUNDLED_SCHEMES = [
     // Verified Main Schemes
     { id: 'b_ms_rhino_1b', name: 'The Break-In!', type: 'main_scheme', category: 'main', stage: '1B', setName: 'Rhino', packName: 'Core Set', baseThreat: 0, baseFixed: true, escThreat: 1, escFixed: false, targetThreat: 7, targetFixed: false, icons: { accel:0, crisis:0, hazard:0, amplify:0 }, keywords: [], note: '', verified: true, source: 'Bundled' },
@@ -1049,7 +1427,7 @@
     { id: 'b_ms_sm_light', name: 'Light at the End', type: 'main_scheme', category: 'main', stage: '1B', setName: 'The Sinister Six', packName: 'Sinister Motives', baseThreat: 10, baseFixed: true, escThreat: 1, escFixed: false, targetThreat: 10, targetFixed: true, icons: { accel:0, crisis:0, hazard:0, amplify:0 }, keywords: ['Hinder 10', 'Permanent'], note: 'Trap! starts 10 / Chase! starts 5', verified: true, source: 'Bundled' },
     { id: 'b_ms_cw_cos', name: 'Cut Off Support', type: 'main_scheme', category: 'main', stage: '1B', setName: 'Civil War', packName: 'Civil War', baseThreat: 0, baseFixed: true, escThreat: 1, escFixed: true, targetThreat: 7, targetFixed: true, icons: { accel:0, crisis:0, hazard:0, amplify:0 }, keywords: [], note: '', verified: true, source: 'Bundled' },
 
-    // Verified Side Schemes (Encounter, Modular, Player)
+    // Verified Side Schemes
     { id: 'b_ss_bt', name: "Breakin' & Takin'", type: 'side_scheme', category: 'scenario', setName: 'Rhino', packName: 'Core Set', baseThreat: 2, revealPerP: 1, baseFixed: true, icons: { accel:0, crisis:0, hazard:1, amplify:0 }, keywords: [], note: 'Start 2 + 1/P on reveal', verified: true, source: 'Bundled' },
     { id: 'b_ss_bomb', name: 'Bomb Scare', type: 'side_scheme', category: 'modular', setName: 'Bomb Scare', packName: 'Core Set', baseThreat: 2, revealPerP: 1, baseFixed: true, icons: { accel:1, crisis:0, hazard:0, amplify:0 }, keywords: [], note: 'Start 2 + 1/P on reveal', verified: true, source: 'Bundled' },
     { id: 'b_ss_defnet', name: 'Defense Network', type: 'side_scheme', category: 'scenario', setName: 'Klaw', packName: 'Core Set', baseThreat: 2, revealPerP: 1, baseFixed: true, icons: { accel:0, crisis:0, hazard:0, amplify:0 }, keywords: [], note: 'Start 2 + 1/P on reveal', verified: true, source: 'Bundled' },
@@ -1083,24 +1461,40 @@
   ];
   const ASPECTS = ['aggression', 'justice', 'leadership', 'protection', 'pool', 'basic'];
 
-  /* ==================== HELPERS ==================== */
+  /* ==================== HELPERS & URL MODES ==================== */
   const uid = () => Math.random().toString(36).slice(2, 9);
+  const CLIENT_ID = uid();
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const norm = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
+  const urlParams = new URLSearchParams(location.search);
+  const popoutPane = ['villain', 'schemes', 'heroes'].includes(urlParams.get('popout')) ? urlParams.get('popout') : null;
+  let viewMode = urlParams.get('view') === 'table' ? 'table' : 'app';
+  let isSnapshotMode = false;
+
+  const SYNC_CH = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
+
   let historyStack = [];
-  let activeTab = window.innerWidth >= 1024 ? 'board' : 'villain';
+  let activeTab = popoutPane || (window.innerWidth >= 1024 ? 'board' : 'villain');
   let activeHeroIdx = 'all';
-  let schemeModalMode = 'side'; // 'side' | 'main-add' | 'main-replace'
+  let schemeModalMode = 'side';
   let replaceMainIdx = 0;
   let schemeFilter = 'all';
   let draft = null;
   let deferredPrompt = null;
   let wakeSentinel = null;
+  let dragCtx = null;
 
   let prefs = (() => {
-    try { return { wakeLock: false, haptics: true, compact: false, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
-    catch { return { wakeLock: false, haptics: true, compact: false }; }
+    try { return { wakeLock: false, haptics: true, compact: false, freeMode: false, snapGrid: true, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
+    catch { return { wakeLock: false, haptics: true, compact: false, freeMode: false, snapGrid: true }; }
+  })();
+
+  let winLayouts = (() => {
+    try {
+      const p = JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}');
+      return { wide: p.wide || {}, narrow: p.narrow || {} };
+    } catch { return { wide: {}, narrow: {} }; }
   })();
 
   let syncedCatalog = (() => {
@@ -1108,9 +1502,18 @@
     catch { return null; }
   })();
 
+  function layoutBucket() {
+    return window.innerWidth >= 900 ? 'wide' : 'narrow';
+  }
+  function saveLayout() {
+    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(winLayouts)); } catch {}
+  }
+  function snapVal(n) {
+    return prefs.snapGrid ? Math.round(n / GRID_STEP) * GRID_STEP : Math.round(n);
+  }
+
   function getCatalogSchemes() {
     if (!syncedCatalog || !Array.isArray(syncedCatalog.schemes) || !syncedCatalog.schemes.length) return BUNDLED_SCHEMES;
-    // Merge bundled verified schemes that might not appear in synced catalog
     const byKey = new Map();
     const keyOf = s => `${s.type}|${norm(s.name)}|${norm(s.stage || '')}`;
     BUNDLED_SCHEMES.forEach(s => byKey.set(keyOf(s), s));
@@ -1129,11 +1532,71 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => el.classList.remove('show'), 2300);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2400);
   }
 
   function savePrefs() {
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
+  }
+
+  /* ==================== SNAPSHOT URL ENCODE / DECODE ==================== */
+  function bytesToB64Url(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64UrlToBytes(str) {
+    let s = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function encodeSnapshot(obj) {
+    const jsonBytes = new TextEncoder().encode(JSON.stringify(obj));
+    if (typeof CompressionStream === 'function') {
+      try {
+        const cs = new CompressionStream('deflate-raw');
+        const w = cs.writable.getWriter();
+        w.write(jsonBytes);
+        w.close();
+        const buf = await new Response(cs.readable).arrayBuffer();
+        return 'z:' + bytesToB64Url(new Uint8Array(buf));
+      } catch {}
+    }
+    return 'j:' + bytesToB64Url(jsonBytes);
+  }
+
+  async function decodeSnapshot(token) {
+    if (!token) return null;
+    try {
+      let bytes;
+      if (token.startsWith('z:') && typeof DecompressionStream === 'function') {
+        const comp = b64UrlToBytes(token.slice(2));
+        const ds = new DecompressionStream('deflate-raw');
+        const w = ds.writable.getWriter();
+        w.write(comp);
+        w.close();
+        bytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+      } else if (token.startsWith('j:')) {
+        bytes = b64UrlToBytes(token.slice(2));
+      } else {
+        bytes = b64UrlToBytes(token);
+      }
+      const obj = JSON.parse(new TextDecoder().decode(bytes));
+      if (obj && Array.isArray(obj.heroes) && Array.isArray(obj.villains)) return migrateState(obj);
+    } catch {}
+    return null;
+  }
+
+  async function buildTableSnapshotUrl() {
+    const base = new URL(location.href);
+    base.search = '?view=table';
+    const token = await encodeSnapshot(state);
+    base.hash = 'snap=' + token;
+    return base.toString();
   }
 
   /* ==================== STATE MIGRATION & FACTORY ==================== */
@@ -1185,7 +1648,7 @@
     if (!s.mainSchemes || !Array.isArray(s.mainSchemes) || !s.mainSchemes.length) {
       if (s.mainScheme) {
         s.mainSchemes = [{
-          id: uid(),
+          id: s.mainScheme.id || uid(),
           name: s.mainScheme.name || 'Main Scheme',
           stage: s.mainScheme.stage || '1B',
           setName: s.villains?.[0]?.name || '',
@@ -1206,6 +1669,10 @@
     s.victoryDisplay = s.victoryDisplay || [];
     s.encounterSets = s.encounterSets || [];
     s.customModulars = s.customModulars || [];
+    s.villains.forEach(v => { if (!v.id) v.id = uid(); });
+    s.mainSchemes.forEach(m => { if (!m.id) m.id = uid(); });
+    s.sideSchemes.forEach(ss => { if (!ss.id) ss.id = uid(); });
+    s.heroes.forEach(h => { if (!h.id) h.id = uid(); });
     return s;
   }
 
@@ -1241,16 +1708,47 @@
     if (historyStack.length > 25) historyStack.shift();
   }
   function save() {
+    if (isSnapshotMode) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
     catch { toast('Storage full — export a JSON backup.'); }
+    if (SYNC_CH) {
+      try { SYNC_CH.postMessage({ type: 'state', state, sender: CLIENT_ID }); } catch {}
+    }
   }
   function mutate(fn, skipUndo = false) {
+    if (isSnapshotMode) {
+      toast('Read-only snapshot — tap Import to edit.');
+      return;
+    }
     if (!skipUndo) pushUndo();
     fn();
     save();
     haptic(10);
     render();
   }
+
+  // Live sync listener from other tabs / pop-outs
+  if (SYNC_CH) {
+    SYNC_CH.onmessage = (ev) => {
+      const msg = ev.data;
+      if (!msg || msg.sender === CLIENT_ID || isSnapshotMode) return;
+      if (msg.type === 'state' && msg.state?.heroes && msg.state?.villains) {
+        state = migrateState(msg.state);
+        render();
+      }
+    };
+  }
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === STORAGE_KEY && ev.newValue && !isSnapshotMode) {
+      try {
+        const parsed = JSON.parse(ev.newValue);
+        if (parsed?.heroes && parsed?.villains) {
+          state = migrateState(parsed);
+          render();
+        }
+      } catch {}
+    }
+  });
 
   /* ==================== SCHEME MATCHING & TOTALS ==================== */
   function getActiveSetTerms() {
@@ -1282,9 +1780,7 @@
     if (msSet) matches = allMain.filter(s => norm(s.setName) === msSet || (s.setCode && norm(s.setCode) === msSet));
     if (!matches.length) {
       const self = allMain.find(s => norm(s.name) === msName);
-      if (self && self.setName) {
-        matches = allMain.filter(s => norm(s.setName) === norm(self.setName));
-      }
+      if (self && self.setName) matches = allMain.filter(s => norm(s.setName) === norm(self.setName));
     }
     return matches.sort((a, b) => String(a.stage || '').localeCompare(String(b.stage || ''), undefined, { numeric: true }));
   }
@@ -1427,11 +1923,11 @@
           <div class="card-sub">
             Main · Stage <input type="text" class="inline-txt" value="${esc(ms.stage)}" data-field="ms-stage" data-idx="${i}" />
             · Base <input type="number" class="inline-num" value="${ms.baseAdd}" data-field="ms-baseAdd" data-idx="${i}" min="0" />
-            <button class="xs" data-act="msFixed" data-idx="${i}" title="Toggle fixed vs per-player escalation">${ms.escFixed ? 'Fixed' : '×P'}</button>
+            <button class="xs" data-act="msFixed" data-idx="${i}">${ms.escFixed ? 'Fixed' : '×P'}</button>
           </div>
         </div>
         <div class="btn-row">
-          <button class="xs" data-act="pickReplaceMain" data-idx="${i}" title="Pick from catalog">⇄ Pick</button>
+          <button class="xs" data-act="pickReplaceMain" data-idx="${i}">⇄ Pick</button>
           <button class="xs warn" data-act="msStepThreat" data-idx="${i}">+${addAmt}</button>
           ${state.mainSchemes.length > 1 ? `<button class="xs danger" data-act="rmMain" data-idx="${i}">✕</button>` : ''}
         </div>
@@ -1560,23 +2056,288 @@
     </article>`;
   }
 
+  /* ==================== FREEFORM WINDOWS ENGINE ==================== */
+  function getActiveWindowDescriptors() {
+    const items = [];
+    state.villains.forEach((v, i) => items.push({ id: `v:${v.id}`, kind: 'villain', badge: 'Villain', title: v.name, html: renderVillainCard(v, i) }));
+    state.mainSchemes.forEach((ms, i) => items.push({ id: `ms:${ms.id}`, kind: 'main-scheme', badge: 'Main', title: ms.name, html: renderMainSchemeCard(ms, i, getBoardTotals()) }));
+    state.sideSchemes.forEach((ss, i) => items.push({ id: `ss:${ss.id}`, kind: ss.type === 'player' ? 'player-ss' : 'side-scheme', badge: ss.type === 'player' ? 'Player SS' : 'Side', title: ss.name, html: renderSideSchemeCard(ss, i) }));
+    state.heroes.forEach((h, i) => items.push({ id: `h:${h.id}`, kind: 'hero', badge: h.form === 'alter-ego' ? 'Alter-Ego' : 'Hero', title: h.form === 'alter-ego' ? h.alt : h.name, html: renderHeroCard(h, i) }));
+    return items;
+  }
+
+  function maxZInBucket(b) {
+    let mz = 1;
+    Object.values(b).forEach(p => { if (p && p.z > mz) mz = p.z; });
+    return mz;
+  }
+
+  function computeAutoLayout(bucketName) {
+    const isWide = bucketName === 'wide';
+    const canvas = document.getElementById('freeCanvas');
+    const availW = Math.max(isWide ? 960 : 340, (canvas?.clientWidth || window.innerWidth) - 24);
+    const gap = 16;
+    const cols = isWide ? Math.max(2, Math.min(3, Math.floor((availW + gap) / 360))) : 1;
+    const colW = isWide ? Math.floor((availW - gap * (cols - 1)) / cols) : Math.max(300, Math.min(460, availW));
+    const map = {};
+    let z = 1;
+
+    // Row placement helper by group
+    const placeRow = (list, yStart, defaultW) => {
+      if (!list.length) return yStart;
+      const w = Math.max(300, Math.min(defaultW, colW));
+      const perRow = isWide ? Math.max(1, Math.floor((availW + gap) / (w + gap))) : 1;
+      let maxRowBottom = yStart;
+      list.forEach((it, idx) => {
+        const c = idx % perRow;
+        const r = Math.floor(idx / perRow);
+        const estH = it.kind === 'hero' ? 470 : it.kind === 'villain' ? 375 : it.kind === 'main-scheme' ? 330 : 285;
+        const x = snapVal(12 + c * (w + gap));
+        const y = snapVal(yStart + r * (estH + gap));
+        map[it.id] = { x, y, w: snapVal(w), h: null, z: z++, collapsed: false, rot: false };
+        if (y + estH > maxRowBottom) maxRowBottom = y + estH;
+      });
+      return maxRowBottom + gap + 12;
+    };
+
+    const vList = [], msList = [], ssList = [], hList = [];
+    getActiveWindowDescriptors().forEach(d => {
+      if (d.kind === 'villain') vList.push(d);
+      else if (d.kind === 'main-scheme') msList.push(d);
+      else if (d.kind === 'hero') hList.push(d);
+      else ssList.push(d);
+    });
+
+    let curY = 12;
+    if (isWide && vList.length && msList.length) {
+      // Place villains and main schemes neatly side-by-side at top
+      const topItems = [...vList, ...msList];
+      curY = placeRow(topItems, curY, Math.min(440, colW));
+    } else {
+      curY = placeRow(vList, curY, colW);
+      curY = placeRow(msList, curY, colW);
+    }
+    curY = placeRow(ssList, curY, Math.min(360, colW));
+    placeRow(hList, curY, Math.min(380, colW));
+
+    winLayouts[bucketName] = map;
+    saveLayout();
+  }
+
+  function ensureWinPos(winId, idx) {
+    const bk = layoutBucket();
+    const b = winLayouts[bk];
+    if (!b[winId]) {
+      const isWide = bk === 'wide';
+      const w = isWide ? 360 : Math.max(290, Math.min(420, window.innerWidth - 48));
+      const offset = (idx % 6) * 28;
+      b[winId] = { x: snapVal(20 + offset), y: snapVal(20 + offset), w: snapVal(w), h: null, z: maxZInBucket(b) + 1, collapsed: false, rot: false };
+      saveLayout();
+    }
+    return b[winId];
+  }
+
+  function updateCanvasBounds() {
+    const inner = document.getElementById('freeInner');
+    const canvas = document.getElementById('freeCanvas');
+    if (!inner || !canvas) return;
+    let maxR = canvas.clientWidth || 320;
+    let maxB = Math.max(520, window.innerHeight - 245);
+    inner.querySelectorAll('.fw-win').forEach(el => {
+      const r = (parseFloat(el.style.left) || 0) + el.offsetWidth + 40;
+      const b = (parseFloat(el.style.top) || 0) + el.offsetHeight + 50;
+      if (r > maxR) maxR = r;
+      if (b > maxB) maxB = b;
+    });
+    inner.style.width = `${Math.ceil(maxR)}px`;
+    inner.style.height = `${Math.ceil(maxB)}px`;
+  }
+
+  function renderFreeCanvas() {
+    const canvas = document.getElementById('freeCanvas');
+    const inner = document.getElementById('freeInner');
+    canvas.classList.toggle('snap-on', !!prefs.snapGrid);
+    const bk = layoutBucket();
+    const items = getActiveWindowDescriptors();
+    if (!Object.keys(winLayouts[bk]).length) computeAutoLayout(bk);
+
+    const prevX = canvas.scrollLeft;
+    const prevY = canvas.scrollTop;
+
+    inner.innerHTML = items.map((it, idx) => {
+      const p = ensureWinPos(it.id, idx);
+      const hStyle = p.h ? `height:${p.h}px;` : '';
+      return `<div class="fw-win ${p.collapsed ? 'fw-collapsed' : ''} ${p.rot ? 'fw-rot180' : ''}" data-win-id="${esc(it.id)}" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;${hStyle}z-index:${p.z || 1};">
+        <div class="fw-bar" data-fw-drag="${esc(it.id)}">
+          <div class="fw-bar-left">
+            <span class="fw-grip">⋮⋮</span>
+            <span class="fw-badge ${it.kind}">${esc(it.badge)}</span>
+            <span class="fw-title">${esc(it.title)}</span>
+          </div>
+          <div class="fw-btns">
+            <button data-fw-rot="${esc(it.id)}" class="${p.rot ? 'on' : ''}" title="Flip 180° for across-table play">⟳</button>
+            <button data-fw-col="${esc(it.id)}" title="${p.collapsed ? 'Expand' : 'Collapse'}">${p.collapsed ? '▢' : '−'}</button>
+          </div>
+        </div>
+        <div class="fw-body">${it.html}</div>
+        <div class="fw-resize" data-fw-resize="${esc(it.id)}" title="Drag to resize (double-click for auto height)">◢</div>
+      </div>`;
+    }).join('');
+
+    canvas.scrollLeft = prevX;
+    canvas.scrollTop = prevY;
+    requestAnimationFrame(updateCanvasBounds);
+  }
+
+  /* ==================== TABLE / CAST VIEW RENDERER ==================== */
+  function renderStatusBadgesTv(obj) {
+    const defs = [['tough','Tough'],['stunned','Stunned'],['confused','Confused'],['weakened','Weakened'],['empowered','Empowered']];
+    const active = defs.filter(([k]) => (obj.statuses?.[k] || 0) > 0);
+    if (!active.length) return '';
+    return `<div class="tv-status-chips">${active.map(([k, lbl]) => {
+      const c = obj.statuses[k];
+      return `<span class="tv-st ${k}">${lbl}${c > 1 ? ` ×${c}` : ''}</span>`;
+    }).join('')}</div>`;
+  }
+
+  function renderTableView() {
+    const tot = getBoardTotals();
+    const firstAdd = state.mainSchemes[0] ? calcMainAdd(state.mainSchemes[0], tot) : tot.accel + tot.accelTokens;
+    const fpIdx = state.firstPlayerIdx % Math.max(1, state.heroes.length);
+
+    const vCards = state.villains.map(v => {
+      const pct = v.infinite ? 100 : (v.hpMax > 0 ? Math.max(0, Math.min(100, (v.hp / v.hpMax) * 100)) : 0);
+      return `<div class="tv-card villain">
+        <div class="tv-kicker">Villain · Stage ${esc(v.stage)}</div>
+        <div class="tv-name">${esc(v.name)}</div>
+        <div class="tv-big-num" style="color:${v.infinite ? '#c4b5fd' : hpColor(pct)};">${v.infinite ? '∞' : v.hp}<span class="sub">${v.infinite ? 'HP' : `/ ${v.hpMax} HP`}</span></div>
+        ${!v.infinite ? `<div class="tv-bar"><div style="width:${pct}%;background:${hpColor(pct)};"></div></div>` : ''}
+        <div class="tv-stats">
+          <div class="tv-stat"><span>SCH</span>${v.sch + (v.modSch || 0)}</div>
+          <div class="tv-stat"><span>ATK</span>${v.atk + (v.modAtk || 0)}</div>
+        </div>
+        ${renderStatusBadgesTv(v)}
+      </div>`;
+    }).join('');
+
+    const msCards = state.mainSchemes.map(ms => {
+      const pct = ms.target > 0 ? Math.max(0, Math.min(100, (ms.threat / ms.target) * 100)) : 0;
+      const addAmt = calcMainAdd(ms, tot);
+      return `<div class="tv-card main-scheme">
+        <div class="tv-kicker">Main Scheme · Stage ${esc(ms.stage)}</div>
+        <div class="tv-name">${esc(ms.name)}</div>
+        <div class="tv-big-num" style="color:${threatColor(pct)};">${ms.threat}<span class="sub">/ ${ms.target} Threat</span></div>
+        <div class="tv-bar"><div style="width:${pct}%;background:${threatColor(pct)};"></div></div>
+        <div class="tv-stats">
+          <div class="tv-stat"><span>Step 1</span>+${addAmt}/R</div>
+          ${(ms.accelTokens || 0) > 0 ? `<div class="tv-stat" style="color:#fde68a;"><span>Tokens</span>${ms.accelTokens}</div>` : ''}
+          ${(ms.icons?.accel || 0) > 0 ? `<div class="tv-stat" style="color:#fde68a;">⚡ ${ms.icons.accel}</div>` : ''}
+          ${(ms.icons?.crisis || 0) > 0 ? `<div class="tv-stat" style="color:#fecaca;">⚠ ${ms.icons.crisis}</div>` : ''}
+          ${(ms.icons?.hazard || 0) > 0 ? `<div class="tv-stat" style="color:#fbcfe8;">★ ${ms.icons.hazard}</div>` : ''}
+          ${(ms.icons?.amplify || 0) > 0 ? `<div class="tv-stat" style="color:#cffafe;">✦ ${ms.icons.amplify}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+
+    const ssCards = state.sideSchemes.length ? `
+      <div class="tv-section-lbl">Active Side Schemes (${state.sideSchemes.length})</div>
+      <div class="tv-sides-grid">
+        ${state.sideSchemes.map(ss => `
+          <div class="tv-card side-scheme ${ss.type === 'player' ? 'player-ss' : ''}" style="padding:13px 15px;">
+            <div class="tv-kicker">${ss.type === 'player' ? 'Player Side Scheme' : 'Side Scheme'}</div>
+            <div class="tv-name" style="font-size:clamp(16px,1.7vw,21px);">${esc(ss.name)}</div>
+            <div class="tv-big-num" style="font-size:clamp(28px,3.2vw,40px);color:#f8fafc;">${ss.threat}<span class="sub">Threat</span></div>
+            <div class="tv-stats">
+              ${(ss.accelTokens || 0) > 0 ? `<div class="tv-stat" style="color:#fde68a;">Tokens ${ss.accelTokens}</div>` : ''}
+              ${(ss.icons?.accel || 0) > 0 ? `<div class="tv-stat" style="color:#fde68a;">⚡ ${ss.icons.accel}</div>` : ''}
+              ${(ss.icons?.crisis || 0) > 0 ? `<div class="tv-stat" style="color:#fecaca;">⚠ CRISIS</div>` : ''}
+              ${(ss.icons?.hazard || 0) > 0 ? `<div class="tv-stat" style="color:#fbcfe8;">★ +${ss.icons.hazard}</div>` : ''}
+              ${(ss.icons?.amplify || 0) > 0 ? `<div class="tv-stat" style="color:#cffafe;">✦ +${ss.icons.amplify}</div>` : ''}
+            </div>
+          </div>`).join('')}
+      </div>` : '';
+
+    const hCards = state.heroes.map((h, i) => {
+      const pct = h.hpMax > 0 ? Math.max(0, Math.min(100, (h.hp / h.hpMax) * 100)) : 0;
+      const isAE = h.form === 'alter-ego';
+      const isFP = i === fpIdx;
+      return `<div class="tv-card hero ${esc(h.aspect)} ${isAE ? 'alter-ego' : ''}">
+        <div class="card-top" style="align-items:center;">
+          <div>
+            <div class="tv-kicker">${esc(h.aspect)}${isAE ? ' · Alter-Ego' : ' · Hero'}${isFP ? ' · ★ 1P' : ''}</div>
+            <div class="tv-name">${isAE ? esc(h.alt) : esc(h.name)}</div>
+          </div>
+          <span class="tv-pill" style="font-size:12px;${h.exhausted ? 'background:rgba(239,68,68,0.22);border-color:#ef4444;color:#fecaca;' : 'background:rgba(16,185,129,0.2);border-color:#10b981;color:#6ee7b7;'}">${h.exhausted ? 'EXHAUSTED' : 'READY'}</span>
+        </div>
+        <div class="tv-big-num" style="color:${hpColor(pct)};">${h.hp}<span class="sub">/ ${h.hpMax} HP</span></div>
+        <div class="tv-bar"><div style="width:${pct}%;background:${hpColor(pct)};"></div></div>
+        <div class="tv-stats">
+          <div class="tv-stat"><span>THW</span>${h.thw + (h.modThw || 0)}</div>
+          <div class="tv-stat"><span>ATK</span>${h.atk + (h.modAtk || 0)}</div>
+          <div class="tv-stat"><span>DEF</span>${h.def + (h.modDef || 0)}</div>
+          <div class="tv-stat"><span>REC</span>${h.rec + (h.modRec || 0)}</div>
+          ${(h.counterVal || 0) > 0 ? `<div class="tv-stat" style="color:#a5f3fc;"><span>${esc(h.counterLabel)}</span>${h.counterVal}</div>` : ''}
+        </div>
+        ${renderStatusBadgesTv(h)}
+      </div>`;
+    }).join('');
+
+    document.getElementById('tableRoot').innerHTML = `
+      <div class="tv-head">
+        <div>
+          <h1 class="tv-title">${esc(state.villains[0]?.name || 'Marvel Champions')}</h1>
+          <div class="tv-sub">${esc(state.campaignName)} · ${state.playerCount}P · ${esc(state.difficulty)}</div>
+        </div>
+        <div class="tv-badges">
+          <span class="tv-pill round">Round ${state.round}</span>
+          <span class="tv-pill">Step 1: +${firstAdd}/R</span>
+          ${tot.crisis > 0 ? `<span class="tv-pill crisis">⚠ CRISIS (${tot.crisis})</span>` : ''}
+          ${tot.hazard > 0 ? `<span class="tv-pill hazard">★ Hazard +${tot.hazard}</span>` : ''}
+          ${tot.amplify > 0 ? `<span class="tv-pill amp">✦ Amplify +${tot.amplify}</span>` : ''}
+          ${isSnapshotMode ? `<span class="tv-pill" style="background:rgba(245,158,11,0.22);border-color:#f59e0b;color:#fde68a;">Snapshot · Read-Only</span>` : `<span class="tv-pill" style="border-color:rgba(16,185,129,0.5);color:#6ee7b7;"><span class="live-dot"></span>Live</span>`}
+        </div>
+        <div class="tv-controls">
+          ${isSnapshotMode ? `<button class="sm primary" id="btnTvImportSnap">Import to Tracker</button>` : ''}
+          <button class="sm" id="btnTvWake">${prefs.wakeLock ? 'Wake: ON' : 'Wake: OFF'}</button>
+          <button class="sm" id="btnTvFull">⛶ Fullscreen</button>
+          <button class="sm" id="btnTvExit">Exit Table View</button>
+        </div>
+      </div>
+      <div class="tv-top-grid">${vCards}${msCards}</div>
+      ${ssCards}
+      <div class="tv-section-lbl">Heroes (${state.heroes.length})</div>
+      <div class="tv-heroes-grid">${hCards}</div>`;
+  }
+
   /* ==================== MAIN RENDER ==================== */
   function render() {
+    document.body.classList.toggle('table-mode', viewMode === 'table');
+    document.body.classList.toggle('popout-mode', !!popoutPane && viewMode !== 'table');
+
+    if (viewMode === 'table') {
+      renderTableView();
+      return;
+    }
+
     document.getElementById('appRoot').classList.toggle('compact', !!prefs.compact);
-    document.getElementById('topTitle').textContent = state.villains[0]?.name || 'MC Tracker';
-    document.getElementById('topSub').textContent = `${state.campaignName} · ${state.playerCount}P · ${state.difficulty}`;
+    document.getElementById('topTitle').textContent = popoutPane
+      ? `${popoutPane[0].toUpperCase() + popoutPane.slice(1)} · ${state.villains[0]?.name || 'MC'}`
+      : (state.villains[0]?.name || 'MC Tracker');
+    document.getElementById('topSub').innerHTML = popoutPane
+      ? `<span class="live-dot"></span>Live Pop-Out · ${state.playerCount}P · ${esc(state.difficulty)}`
+      : `${esc(state.campaignName)} · ${state.playerCount}P · ${esc(state.difficulty)}`;
     document.getElementById('roundNum').textContent = state.round;
     document.getElementById('moreRoundVal').textContent = state.round;
     document.getElementById('btnUndo').disabled = historyStack.length === 0;
 
-    // Nav active state & side scheme badge
+    if (popoutPane) activeTab = popoutPane;
+
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === activeTab));
     document.querySelectorAll('.view-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === activeTab));
     const badge = document.getElementById('navSideBadge');
     badge.style.display = state.sideSchemes.length ? 'grid' : 'none';
     badge.textContent = state.sideSchemes.length;
 
-    // Status strip
     const tot = getBoardTotals();
     const firstAdd = state.mainSchemes[0] ? calcMainAdd(state.mainSchemes[0], tot) : tot.accel + tot.accelTokens;
     document.getElementById('statusStrip').innerHTML =
@@ -1586,7 +2347,6 @@
       (tot.hazard > 0 ? `<span class="chip hazard">★ Hazard +${tot.hazard}</span>` : '') +
       (tot.amplify > 0 ? `<span class="chip amp">✦ Amplify +${tot.amplify}</span>` : '');
 
-    // Lists
     const vHtml = state.villains.map(renderVillainCard).join('');
     const msHtml = state.mainSchemes.map((ms, i) => renderMainSchemeCard(ms, i, tot)).join('');
     const ssHtml = state.sideSchemes.length
@@ -1598,17 +2358,33 @@
     document.getElementById('sideSchemeList').innerHTML = ssHtml;
     document.getElementById('tabSideCount').textContent = `(${state.sideSchemes.length})`;
     document.getElementById('boardSideCount').textContent = `(${state.sideSchemes.length})`;
-    document.getElementById('boardEncounter').innerHTML = vHtml + msHtml;
-    document.getElementById('boardSides').innerHTML = ssHtml;
+
+    // Board Freeform vs Standard Grid
+    const fBtn = document.getElementById('btnToggleFree');
+    fBtn.classList.toggle('primary', !!prefs.freeMode);
+    fBtn.textContent = prefs.freeMode ? '⊞ Free Windows: ON' : '⊞ Free Windows';
+    document.getElementById('btnSnapToggle').style.display = prefs.freeMode ? '' : 'none';
+    document.getElementById('btnSnapToggle').textContent = prefs.snapGrid ? '⌗ Snap: ON' : '⌗ Snap: OFF';
+    document.getElementById('btnAutoArrange').style.display = prefs.freeMode ? '' : 'none';
+    document.getElementById('boardGridView').style.display = prefs.freeMode ? 'none' : '';
+    document.getElementById('freeCanvasWrap').style.display = prefs.freeMode ? '' : 'none';
+
+    if (prefs.freeMode && activeTab === 'board') {
+      renderFreeCanvas();
+    } else {
+      document.getElementById('boardEncounter').innerHTML = vHtml + msHtml;
+      document.getElementById('boardSides').innerHTML = ssHtml;
+      document.getElementById('boardHeroes').innerHTML = state.heroes.map(renderHeroCard).join('');
+    }
 
     // Victory Display
     const vb = document.getElementById('victoryBox');
     if (state.victoryDisplay.length) {
       vb.style.display = '';
       document.getElementById('victoryChips').innerHTML = state.victoryDisplay.map(x => `<span class="chip ver">${esc(x)}</span>`).join('');
-    } else { vb.style.display = 'none'; }
+    } else vb.style.display = 'none';
 
-    // Hero Chips & List
+    // Heroes tab strip + cards
     const fpIdx = state.firstPlayerIdx % Math.max(1, state.heroes.length);
     document.getElementById('heroStrip').innerHTML =
       `<button class="h-chip ${activeHeroIdx === 'all' ? 'active' : ''}" data-hpick="all">All (${state.heroes.length})</button>` +
@@ -1626,11 +2402,12 @@
       ? state.heroes.map((h, i) => renderHeroCard(h, i)).join('')
       : renderHeroCard(state.heroes[activeHeroIdx], activeHeroIdx);
     document.getElementById('heroList').innerHTML = visibleHeroes;
-    document.getElementById('boardHeroes').innerHTML = state.heroes.map(renderHeroCard).join('');
 
-    // More tab state
+    // More tab toggles
     document.querySelectorAll('#morePCount [data-pcount]').forEach(b => b.classList.toggle('active', Number(b.dataset.pcount) === state.playerCount));
     const setTog = (id, on) => { const el = document.getElementById(id); el.classList.toggle('on', on); el.textContent = on ? 'ON' : 'OFF'; };
+    setTog('togFree', !!prefs.freeMode);
+    setTog('togSnap', !!prefs.snapGrid);
     setTog('togWake', !!prefs.wakeLock);
     setTog('togHaptics', !!prefs.haptics);
     setTog('togCompact', !!prefs.compact);
@@ -1638,7 +2415,6 @@
       ? state.encounterSets.map(m => `<span class="chip mod">${esc(m)}</span>`).join('')
       : '<span class="muted">None selected</span>';
 
-    // Scheme catalog summary
     const allSchemes = getCatalogSchemes();
     const mc = allSchemes.filter(s => s.type === 'main_scheme').length;
     const sc = allSchemes.length - mc;
@@ -1655,7 +2431,7 @@
     document.getElementById('schemeModalTitle').textContent =
       mode === 'main-replace' ? 'Replace Main Scheme' : mode === 'main-add' ? 'Add Main Scheme' : 'Add Side Scheme';
     document.getElementById('schemeFilters').style.display = isMain ? 'none' : 'flex';
-    document.getElementById('csType').value = isMain ? 'encounter' : 'encounter';
+    document.getElementById('csType').value = 'encounter';
     document.getElementById('csThreat').value = isMain ? 6 : 3;
     document.getElementById('schemeSearch').value = '';
     if (!isMain) schemeFilter = 'game';
@@ -1673,11 +2449,8 @@
       if (schemeFilter === 'game') list = list.filter(isInActiveGame);
       else if (schemeFilter !== 'all') list = list.filter(s => s.category === schemeFilter);
     }
-    if (q) {
-      list = list.filter(s => `${s.name} ${s.setName || ''} ${s.packName || ''} ${s.stage || ''} ${s.category || ''}`.toLowerCase().includes(q));
-    }
+    if (q) list = list.filter(s => `${s.name} ${s.setName || ''} ${s.packName || ''} ${s.stage || ''} ${s.category || ''}`.toLowerCase().includes(q));
 
-    // Put active-game schemes at top when browsing Main Schemes or All
     list.sort((a, b) => {
       const ag = isInActiveGame(a) ? 0 : 1;
       const bg = isInActiveGame(b) ? 0 : 1;
@@ -1705,7 +2478,7 @@
           <span class="mini-tag ${s.verified ? 'ver' : ''}">${s.verified ? 'Verified' : 'Preset'}</span>
         </div>
       </button>`;
-    }).join('') : `<div class="empty-hint">No matching schemes. Switch filter to <strong>All</strong>, tap <strong>↻ Sync</strong> in More, or use the custom spawn box above.</div>`;
+    }).join('') : `<div class="empty-hint">No matching schemes. Switch filter to <strong>All</strong>, tap <strong>↻ Sync</strong>, or use the custom spawn box above.</div>`;
   }
 
   /* ==================== DUAL-SOURCE LIVE SCHEME SYNC ==================== */
@@ -1726,9 +2499,8 @@
       const m = rawText.match(new RegExp(`\\b${kw}(?:\\s+\\d+)?\\b`, 'i'));
       if (m) keywords.push(m[0]);
     });
-    if (typeof c.victory === 'number' && c.victory >= 0) {
-      keywords.push(`Victory ${c.victory}`);
-    } else {
+    if (typeof c.victory === 'number' && c.victory >= 0) keywords.push(`Victory ${c.victory}`);
+    else {
       const vm = rawText.match(/\bVictory\s+\d+\b/i);
       if (vm) keywords.push(vm[0]);
     }
@@ -1817,12 +2589,9 @@
   }
 
   async function runSync(mode) {
-    const packMap = {};
-    const setMap = {};
-    const map = new Map();
+    const packMap = {}, setMap = {}, map = new Map();
     const keyOf = s => `${s.type}|${norm(s.name)}|${norm(s.stage || '')}|${norm(s.setCode || s.setName || '')}`;
-    let sourcesUsed = [];
-    let errs = [];
+    const sourcesUsed = [], errs = [];
 
     if (mode === 'both' || mode === 'mcdb') {
       try {
@@ -1846,11 +2615,7 @@
       return;
     }
 
-    syncedCatalog = {
-      source: sourcesUsed.join(' + '),
-      updatedAt: Date.now(),
-      schemes: finalSchemes,
-    };
+    syncedCatalog = { source: sourcesUsed.join(' + '), updatedAt: Date.now(), schemes: finalSchemes };
     try {
       localStorage.setItem(CATALOG_KEY, JSON.stringify(syncedCatalog));
       setSyncMsg(`Saved ${finalSchemes.length} schemes from ${syncedCatalog.source}.${errs.length ? ' Warning: ' + errs.join(' · ') : ''}`);
@@ -1874,7 +2639,6 @@
       difficulty: state.difficulty,
       encounterSets: new Set(state.encounterSets),
       heroIds: state.heroes.map(h => h.heroId),
-      subTab: 'scenario',
     };
     renderSetupScenario();
     renderSetupModGrid();
@@ -1940,6 +2704,7 @@
   }
 
   function switchTab(tab) {
+    if (popoutPane) return;
     activeTab = tab;
     if (tab === 'setup' && !draft) initDraft();
     render();
@@ -1954,6 +2719,28 @@
       document.getElementById('confirmModal').classList.remove('open');
       onOk();
     };
+  }
+
+  function openCastModal() {
+    const st = document.getElementById('castStatusMsg');
+    if (typeof PresentationRequest === 'function') {
+      st.style.display = 'none';
+    } else {
+      st.style.display = '';
+      st.textContent = 'Presentation API not exposed by this browser — use Open Table View + Chrome Cast / AirPlay, or share the Snapshot Link below.';
+    }
+    document.getElementById('snapMetaNote').textContent = '';
+    document.getElementById('castModal').classList.add('open');
+  }
+
+  function openPopout(target) {
+    const u = new URL(location.href);
+    u.hash = '';
+    u.search = target === 'table' ? '?view=table' : `?popout=${target}`;
+    const dims = target === 'table' ? 'popup,width=1280,height=780' : 'popup,width=470,height=740';
+    const w = window.open(u.toString(), `mc_${target}`, dims);
+    if (!w) toast('Pop-up blocked — allow pop-ups for this site.');
+    else toast(`Opened ${target} window (live synced)`);
   }
 
   /* ==================== WAKE LOCK & PWA ==================== */
@@ -1972,6 +2759,9 @@
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && prefs.wakeLock) syncWakeLock();
   });
+  window.addEventListener('resize', () => {
+    if (prefs.freeMode && activeTab === 'board' && viewMode === 'app') renderFreeCanvas();
+  });
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -1983,7 +2773,104 @@
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  /* ==================== EVENTS ==================== */
+  /* ==================== FREEFORM POINTER DRAG / RESIZE ==================== */
+  const freeInner = document.getElementById('freeInner');
+  freeInner.addEventListener('pointerdown', (e) => {
+    const winEl = e.target.closest('.fw-win');
+    if (!winEl) return;
+    const winId = winEl.dataset.winId;
+    const bk = layoutBucket();
+    const b = winLayouts[bk];
+    const pos = b[winId];
+    if (!pos) return;
+
+    // Raise window to front directly in DOM (never re-render innerHTML on pointerdown!)
+    const nextZ = maxZInBucket(b) + 1;
+    if (pos.z < nextZ - 1) {
+      pos.z = nextZ;
+      winEl.style.zIndex = nextZ;
+      saveLayout();
+    }
+
+    // Ignore drags starting on buttons inside bar
+    if (e.target.closest('button')) return;
+
+    const resizeHandle = e.target.closest('[data-fw-resize]');
+    const dragHandle = e.target.closest('[data-fw-drag]');
+    if (!resizeHandle && !dragHandle) return;
+
+    e.preventDefault();
+    const targetEl = resizeHandle || dragHandle;
+    try { targetEl.setPointerCapture(e.pointerId); } catch {}
+    winEl.classList.add('dragging');
+
+    dragCtx = {
+      mode: resizeHandle ? 'resize' : 'drag',
+      winId,
+      winEl,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: pos.x,
+      origY: pos.y,
+      origW: pos.w || winEl.offsetWidth,
+      origH: pos.h || winEl.offsetHeight,
+      startAutoH: !pos.h,
+    };
+  });
+
+  freeInner.addEventListener('pointermove', (e) => {
+    if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+    e.preventDefault();
+    const dx = e.clientX - dragCtx.startX;
+    const dy = e.clientY - dragCtx.startY;
+    const bk = layoutBucket();
+    const pos = winLayouts[bk][dragCtx.winId];
+    if (!pos) return;
+
+    if (dragCtx.mode === 'drag') {
+      const nx = Math.max(0, snapVal(dragCtx.origX + dx));
+      const ny = Math.max(0, snapVal(dragCtx.origY + dy));
+      pos.x = nx; pos.y = ny;
+      dragCtx.winEl.style.left = `${nx}px`;
+      dragCtx.winEl.style.top = `${ny}px`;
+    } else {
+      const nw = Math.max(255, Math.min(960, snapVal(dragCtx.origW + dx)));
+      pos.w = nw;
+      dragCtx.winEl.style.width = `${nw}px`;
+      if (Math.abs(dy) > 8 || !dragCtx.startAutoH) {
+        const nh = Math.max(140, snapVal(dragCtx.origH + dy));
+        pos.h = nh;
+        dragCtx.winEl.style.height = `${nh}px`;
+      }
+    }
+  });
+
+  const endDrag = (e) => {
+    if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+    dragCtx.winEl.classList.remove('dragging');
+    dragCtx = null;
+    saveLayout();
+    updateCanvasBounds();
+  };
+  freeInner.addEventListener('pointerup', endDrag);
+  freeInner.addEventListener('pointercancel', endDrag);
+
+  freeInner.addEventListener('dblclick', (e) => {
+    const rh = e.target.closest('[data-fw-resize]');
+    if (!rh) return;
+    const winId = rh.dataset.fwResize;
+    const pos = winLayouts[layoutBucket()][winId];
+    if (!pos) return;
+    pos.h = null;
+    const winEl = rh.closest('.fw-win');
+    if (winEl) winEl.style.height = '';
+    saveLayout();
+    updateCanvasBounds();
+    toast('Window height reset to auto');
+  });
+
+  /* ==================== CLICK & INPUT EVENTS ==================== */
   function getObj(scope, idx) {
     if (scope === 'v') return state.villains[idx];
     if (scope === 'ms') return state.mainSchemes[idx];
@@ -1991,7 +2878,62 @@
     return state.heroes[idx];
   }
 
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
+    // Table view buttons
+    if (e.target.id === 'btnTvExit') {
+      viewMode = 'app';
+      if (location.search.includes('view=table') || location.hash.includes('snap=')) {
+        history.replaceState(null, '', location.pathname);
+      }
+      if (isSnapshotMode) {
+        isSnapshotMode = false;
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          state = saved ? migrateState(saved) : createDefaultState();
+        } catch { state = createDefaultState(); }
+      }
+      render();
+      return;
+    }
+    if (e.target.id === 'btnTvWake') {
+      prefs.wakeLock = !prefs.wakeLock; savePrefs(); syncWakeLock(); render(); return;
+    }
+    if (e.target.id === 'btnTvFull') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+      return;
+    }
+    if (e.target.id === 'btnTvImportSnap') {
+      openConfirm('Import Snapshot', 'Replace your locally saved game with this read-only snapshot?', () => {
+        isSnapshotMode = false;
+        save();
+        history.replaceState(null, '', location.pathname);
+        toast('Snapshot imported to your tracker!');
+        render();
+      });
+      return;
+    }
+
+    // Freeform window bar controls
+    const fwRot = e.target.closest('[data-fw-rot]');
+    if (fwRot) {
+      const id = fwRot.dataset.fwRot;
+      const pos = winLayouts[layoutBucket()][id];
+      if (pos) { pos.rot = !pos.rot; saveLayout(); renderFreeCanvas(); }
+      return;
+    }
+    const fwCol = e.target.closest('[data-fw-col]');
+    if (fwCol) {
+      const id = fwCol.dataset.fwCol;
+      const pos = winLayouts[layoutBucket()][id];
+      if (pos) { pos.collapsed = !pos.collapsed; saveLayout(); renderFreeCanvas(); }
+      return;
+    }
+
+    // Pop-out buttons
+    const po = e.target.closest('[data-popout]');
+    if (po) { openPopout(po.dataset.popout); return; }
+
     const nav = e.target.closest('[data-nav]');
     if (nav) { switchTab(nav.dataset.nav); return; }
 
@@ -2067,6 +3009,7 @@
       if (op.dataset.open === 'addVillain') mutate(() => state.villains.push(makeVillain({ name: 'Extra Villain / Minion', stage: 'I', sch: 1, atk: 2, hpPerP: 10 }, state.playerCount)));
       else if (op.dataset.open === 'pickSide') openSchemeModal('side');
       else if (op.dataset.open === 'pickMain') openSchemeModal('main-add');
+      else if (op.dataset.open === 'castModal') openCastModal();
       return;
     }
 
@@ -2137,6 +3080,7 @@
         const old = state.mainSchemes[idx];
         const next = makeMainSchemeFromCfg(st, state.playerCount);
         next.accelTokens = old.accelTokens || 0;
+        next.id = old.id; // preserve window position!
         state.mainSchemes[idx] = next;
       });
       toast(`Stage → ${st.stage} ${st.name}`);
@@ -2250,12 +3194,84 @@
     });
   });
 
-  // Live search inputs (update ONLY list grids so mobile keyboard stays open)
+  // Static button bindings
+  document.getElementById('btnTopCast').onclick = openCastModal;
+  document.getElementById('btnToggleFree').onclick = () => {
+    prefs.freeMode = !prefs.freeMode;
+    savePrefs();
+    render();
+    if (prefs.freeMode) toast('Drag title bars to move · Drag corner to resize');
+  };
+  document.getElementById('btnMoreFree').onclick = () => {
+    prefs.freeMode = true; savePrefs();
+    switchTab('board');
+    toast('Free Windows enabled — drag any title bar');
+  };
+  document.getElementById('btnSnapToggle').onclick = () => {
+    prefs.snapGrid = !prefs.snapGrid; savePrefs(); render();
+  };
+  document.getElementById('btnAutoArrange').onclick = () => {
+    computeAutoLayout(layoutBucket());
+    renderFreeCanvas();
+    toast('Windows auto-arranged');
+  };
+
+  document.getElementById('btnEnterTableHere').onclick = () => {
+    document.getElementById('castModal').classList.remove('open');
+    viewMode = 'table';
+    render();
+  };
+  document.getElementById('btnPopoutTable').onclick = () => {
+    document.getElementById('castModal').classList.remove('open');
+    openPopout('table');
+  };
+  document.getElementById('btnTryCastApi').onclick = async () => {
+    const st = document.getElementById('castStatusMsg');
+    if (typeof PresentationRequest !== 'function') {
+      st.style.display = '';
+      st.textContent = 'Not supported in this browser. Open Table View and use Chrome ⋮ → Cast… or AirPlay Screen Mirroring.';
+      return;
+    }
+    try {
+      const url = await buildTableSnapshotUrl();
+      const req = new PresentationRequest([url]);
+      st.style.display = '';
+      st.textContent = 'Searching for wireless displays / Cast receivers…';
+      await req.start();
+      st.textContent = 'Presentation started!';
+    } catch (err) {
+      st.style.display = '';
+      st.textContent = `Could not start Presentation (${err.name || 'unavailable'}). Try Open Table View + Chrome Cast tab or AirPlay instead.`;
+    }
+  };
+  document.getElementById('btnCopySnapUrl').onclick = async () => {
+    const url = await buildTableSnapshotUrl();
+    const note = document.getElementById('snapMetaNote');
+    note.textContent = location.protocol === 'file:'
+      ? 'Note: Local file:// links only work on this device — host on GitHub Pages or Netlify for TV/second-device links.'
+      : `Generated snapshot URL (${url.length.toLocaleString()} chars).`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Copied Table Snapshot Link!');
+    } catch {
+      toast('Clipboard blocked — try Share Link or copy from address bar.');
+    }
+  };
+  document.getElementById('btnShareSnapUrl').onclick = async () => {
+    const url = await buildTableSnapshotUrl();
+    if (navigator.share) {
+      try { await navigator.share({ title: `MC Tracker — ${state.villains[0]?.name}`, text: `Live Table Snapshot (Round ${state.round})`, url }); return; } catch {}
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Link copied (Web Share unavailable here).');
+    } catch { toast('Could not share link.'); }
+  };
+
   document.getElementById('schemeSearch').addEventListener('input', renderSchemePickerList);
   document.getElementById('modSearchInp').addEventListener('input', () => { if (draft) renderSetupModGrid(); });
   document.getElementById('heroSearchInp').addEventListener('input', () => { if (draft) renderSetupHeroGrid(); });
 
-  // Custom modular & hero clear
   document.getElementById('btnAddCustomMod').onclick = () => {
     const inp = document.getElementById('modCustomInp');
     const name = inp.value.trim();
@@ -2267,7 +3283,6 @@
   };
   document.getElementById('btnClearDraftHeroes').onclick = () => { draft.heroIds = []; renderSetupHeroGrid(); };
 
-  // Custom scheme spawn
   document.getElementById('btnSpawnCustomScheme').onclick = () => {
     const name = document.getElementById('csName').value.trim() || (schemeModalMode === 'side' ? 'Side Scheme' : 'Main Scheme');
     const type = document.getElementById('csType').value;
@@ -2277,7 +3292,10 @@
     if (schemeModalMode === 'main-add') {
       mutate(() => state.mainSchemes.push({ id: uid(), name, stage: '1B', setName: '', threat: 0, target: threat, baseAdd: 1, escFixed: false, accelTokens: 0, icons: { accel:0, crisis:0, hazard:0, amplify:0 }, keywords: [], note: '' }));
     } else if (schemeModalMode === 'main-replace') {
-      mutate(() => state.mainSchemes[replaceMainIdx] = { id: uid(), name, stage: '1B', setName: '', threat: 0, target: threat, baseAdd: 1, escFixed: false, accelTokens: 0, icons: { accel:0, crisis:0, hazard:0, amplify:0 }, keywords: [], note: '' });
+      mutate(() => {
+        const prevId = state.mainSchemes[replaceMainIdx]?.id || uid();
+        state.mainSchemes[replaceMainIdx] = { id: prevId, name, stage: '1B', setName: '', threat: 0, target: threat, baseAdd: 1, escFixed: false, accelTokens: 0, icons: { accel:0, crisis:0, hazard:0, amplify:0 }, keywords: [], note: '' };
+      });
     } else {
       mutate(() => state.sideSchemes.push({ id: uid(), name, src: type === 'player' ? 'Player' : 'Custom', type, threat, accelTokens: 0, icons: { accel:0, crisis:0, hazard:0, amplify:0 }, keywords: [], note: '' }));
     }
@@ -2285,7 +3303,6 @@
     document.getElementById('schemeModal').classList.remove('open');
   };
 
-  // Top bar buttons
   document.getElementById('btnRoundTap').onclick = () => mutate(() => { state.round++; });
   document.getElementById('btnUndo').onclick = () => {
     if (!historyStack.length) return;
@@ -2302,7 +3319,6 @@
     toast(`Round ${state.round} started`);
   };
 
-  // Setup Random & Apply
   document.getElementById('btnRandomSetup').onclick = () => {
     const camp = CAMPAIGNS[Math.floor(Math.random() * CAMPAIGNS.length)];
     const vIdx = Math.floor(Math.random() * camp.villains.length);
@@ -2322,7 +3338,6 @@
     const vList = [makeVillain(vCfg, pCount)];
     (vCfg.extraVillains || []).forEach(n => vList.push(makeVillain({ name: n, stage: vCfg.stage, sch: vCfg.sch, atk: vCfg.atk, hpPerP: vCfg.hpPerP }, pCount)));
 
-    // Find matching Stage 1B main scheme in catalog (falls back to villain default)
     const catMatch = getCatalogSchemes().find(s => s.type === 'main_scheme' && norm(s.name) === norm(vCfg.mainScheme));
     const msEntry = catMatch || { name: vCfg.mainScheme, stage: '1B', setName: vCfg.name.split('(')[0], baseThreat: 0, baseFixed: true, escThreat: 1, escFixed: false, targetThreat: vCfg.targetPerP, targetFixed: false };
 
@@ -2336,19 +3351,20 @@
       state.heroes = chosenHeroes.map(makeHero);
       state.victoryDisplay = [];
       activeHeroIdx = 'all';
+      if (prefs.freeMode) {
+        winLayouts.wide = {};
+        winLayouts.narrow = {};
+        saveLayout();
+      }
     });
     switchTab(window.innerWidth >= 1024 ? 'board' : 'villain');
     toast(`Started ${vCfg.name} (${pCount}P)`);
   };
 
-  // Sync Buttons
   document.getElementById('btnSyncBoth').onclick = () => runSync('both');
   document.getElementById('btnSyncMCDB').onclick = () => runSync('mcdb');
   document.getElementById('btnSyncGH').onclick = () => runSync('gh');
-  document.getElementById('btnQuickSyncFromPicker').onclick = () => {
-    toast('Syncing scheme catalog…');
-    runSync('both');
-  };
+  document.getElementById('btnQuickSyncFromPicker').onclick = () => { toast('Syncing scheme catalog…'); runSync('both'); };
   document.getElementById('btnClearCat').onclick = () => openConfirm('Reset Scheme Catalog', 'Remove synced cards and revert to the bundled starter catalog?', () => {
     localStorage.removeItem(CATALOG_KEY);
     syncedCatalog = null;
@@ -2357,7 +3373,8 @@
     toast('Reverted to bundled starter.');
   });
 
-  // Preferences & PWA install
+  document.getElementById('togFree').onclick = () => { prefs.freeMode = !prefs.freeMode; savePrefs(); render(); };
+  document.getElementById('togSnap').onclick = () => { prefs.snapGrid = !prefs.snapGrid; savePrefs(); render(); };
   document.getElementById('togWake').onclick = () => { prefs.wakeLock = !prefs.wakeLock; savePrefs(); syncWakeLock(); render(); };
   document.getElementById('togHaptics').onclick = () => { prefs.haptics = !prefs.haptics; savePrefs(); haptic(18); render(); };
   document.getElementById('togCompact').onclick = () => { prefs.compact = !prefs.compact; savePrefs(); render(); };
@@ -2369,7 +3386,6 @@
     document.getElementById('installPanel').style.display = 'none';
   };
 
-  // Backup / Restore / Share
   document.getElementById('btnOpenIO').onclick = () => {
     document.getElementById('ioText').value = JSON.stringify(state, null, 2);
     document.getElementById('ioModal').classList.add('open');
@@ -2429,17 +3445,29 @@
 
   document.getElementById('btnAskReset').onclick = () => openConfirm('Reset All Data', 'Reset game state back to default Core Set? (Synced scheme catalog is kept unless reset separately.)', () => {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LAYOUT_KEY);
+    winLayouts = { wide: {}, narrow: {} };
     historyStack = [];
     state = createDefaultState();
     save(); render();
     toast('Game state reset.');
   });
 
-  // Backdrop close
   document.querySelectorAll('.modal-bg').forEach(bg => bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); }));
 
-  initDraft();
-  render();
+  // Boot (supports #snap=... read-only Table View snapshots)
+  (async () => {
+    if (location.hash.startsWith('#snap=')) {
+      const decoded = await decodeSnapshot(location.hash.slice(6));
+      if (decoded) {
+        state = decoded;
+        isSnapshotMode = true;
+        viewMode = 'table';
+      }
+    }
+    initDraft();
+    render();
+  })();
 })();
 </script>
 </body>
