@@ -1,0 +1,19 @@
+{
+  "name": "marvel-champions-mobile-tracker",
+  "version": "2.4.0",
+  "description": "Mobile PWA & Capacitor wrapper for Marvel Champions multiplayer tracking (v2.4 Comic + Card Text Sync & Base HP)",
+  "private": true,
+  "scripts": {
+    "cap:sync": "npx cap sync",
+    "cap:android": "npx cap open android",
+    "cap:ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "*"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "*",
+    "@capacitor/android": "*",
+    "@capacitor/ios": "*"
+  }
+}

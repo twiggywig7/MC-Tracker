@@ -1,0 +1,53 @@
+{
+  "name": "Marvel Champions \u2014 Multiplayer Tracker",
+  "short_name": "MC Tracker",
+  "description": "Offline-ready Comic Book Edition companion for multiplayer Marvel Champions: LCG games. Midnight Ink & Silver Age themes, inline offline comic fonts, card-matched stat starbursts & encounter icons, full 71-hero roster, schemes, statuses, and threat math.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "categories": [
+    "games",
+    "entertainment",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Villain & Main Scheme",
+      "short_name": "Villain",
+      "url": "./#villain"
+    },
+    {
+      "name": "Side Schemes",
+      "short_name": "Schemes",
+      "url": "./#schemes"
+    },
+    {
+      "name": "Heroes",
+      "short_name": "Heroes",
+      "url": "./#heroes"
+    }
+  ]
+}
