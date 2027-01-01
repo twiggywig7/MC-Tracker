@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mc-tracker-v2';
+const CACHE_NAME = 'mc-tracker-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -33,22 +33,22 @@ self.addEventListener('fetch', (event) => {
   // Never cache external MarvelCDB / GitHub API sync calls in Service Worker
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML so updates land immediately
+  // Network-first for HTML navigations (handles ?view=table and ?popout=...)
   if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy));
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match('./index.html', { ignoreSearch: true }))
     );
     return;
   }
 
   // Cache-first for static assets/icons
   event.respondWith(
-    caches.match(req).then((cached) => cached || fetch(req))
+    caches.match(req, { ignoreSearch: true }).then((cached) => cached || fetch(req))
   );
 });
